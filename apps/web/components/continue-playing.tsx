@@ -18,8 +18,8 @@ export function ContinuePlaying() {
   }, []);
   if (!games.length) return null;
   return (
-    <section className="mt-12">
-      <h2 className="mb-4 text-2xl">Continue playing</h2>
+    <section className="mt-10">
+      <h2 className="mb-4 text-3xl">Continue playing</h2>
       <GameGrid games={games} />
     </section>
   );

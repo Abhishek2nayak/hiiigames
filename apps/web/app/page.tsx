@@ -1,58 +1,70 @@
+import { PartyScene, type ToyName } from "@hiii/ui/toys";
 import Link from "next/link";
-import { Street, hasArt } from "@/components/art";
+import { CategoryRow } from "@/components/category-row";
 import { ContinuePlaying } from "@/components/continue-playing";
 import { GameGrid } from "@/components/game-card";
-import { RandomDoor } from "@/components/random-door";
-import { StreetScroll } from "@/components/street-scroll";
+import { Picture } from "@/components/picture";
+import { Surprise } from "@/components/surprise";
 import { listGames } from "@/lib/games";
+
+const promises: { name: string; toy: ToyName; color: string; title: string; text: string }[] = [
+  { name: "promise-ads", toy: "shield", color: "#ffd23f", title: "No ad before you play", text: "Press Play and the game opens. Nothing sits in between, and nothing cuts into your round." },
+  { name: "promise-saves", toy: "cloud", color: "#ff9dbf", title: "Your progress comes along", text: "Start as a guest. Sign in later and your saves move to your account, ready on any device." },
+  { name: "promise-speed", toy: "watch", color: "#5fe0b7", title: "Know before you load", text: "Every game shows how big it is, and how fast it really opens once enough people have played." },
+];
 
 export default async function Home() {
   const [popular, fresh] = await Promise.all([listGames(), listGames({ sort: "new", limit: "30" })]);
-  const live = new Set(popular.map((g) => g.slug));
-  const fromStudios = fresh.filter((g) => !hasArt(g.slug)).slice(0, 10);
-  // Chosen on the review page. Until someone picks one, Carrom.
-  const featured = popular.find((g) => g.featured) ?? popular.find((g) => g.slug === "carrom") ?? popular[0];
-  const ordered = featured ? [featured, ...popular.filter((g) => g !== featured)] : [];
+  // One large card and six small ones fill the rows on every screen size.
+  const top = popular.slice(0, 7);
+  const picked = popular.filter((g) => g.featured).slice(0, 5);
+  const fromStudios = fresh.filter((g) => g.studio.slug !== "hiiigames").slice(0, 10);
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#18213f]">
-        <div className="relative z-10 mx-auto max-w-[1440px] px-4 pt-10 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:pt-14">
-          <h1 className="max-w-xl text-[40px] leading-[1.05] sm:text-[60px] lg:max-w-none lg:text-[48px] xl:text-[60px]">Every door on this street is a game</h1>
-          <p className="mt-4 max-w-md text-lg leading-7 text-[#c9d0e6]">Tap a sign and it opens right here, free, with no download and no login</p>
-          <div className="mt-6 lg:pointer-events-auto lg:w-fit"><RandomDoor slugs={[...live]} /></div>
-        </div>
-        <StreetScroll>
-          <Street live={live} className="block h-[430px] w-[1110px] max-w-none lg:h-[min(calc(100svh-108px),760px)] lg:min-h-[600px] lg:w-full" />
-        </StreetScroll>
-      </section>
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
-        <ContinuePlaying />
-        {fromStudios.length > 0 && (
-          <section className="mt-12">
-            <h2 className="mb-4 text-2xl">New from developers</h2>
-            <GameGrid games={fromStudios} />
-          </section>
-        )}
-        <section className="mt-12">
-          <h2 className="mb-4 text-2xl">All games</h2>
-          {ordered.length ? <GameGrid games={ordered} lead={ordered.length > 5} /> : <p className="text-soft">No games are live right now. Check back soon.</p>}
-        </section>
-        <section className="mt-16 grid items-center gap-8 overflow-hidden rounded-card border border-line bg-card p-6 sm:p-10 lg:grid-cols-[1fr_1.1fr]">
-          <div>
-            <h2 className="text-3xl leading-tight sm:text-4xl">Open your own door on the street</h2>
-            <p className="mt-3 max-w-md text-soft">Upload a browser game as a ZIP. A person reviews it, tells you why if it is not ready, and it goes live at its own address. The rights stay yours.</p>
-            <Link href="/developers" className="btn btn-large mt-6">How publishing works</Link>
+      <section className="rays -mt-[76px] bg-[#4fd2f5] pt-[76px]" style={{ "--rays-y": "68%" } as React.CSSProperties}>
+        <div className="mx-auto grid max-w-[1240px] items-center gap-x-6 px-4 pt-7 pb-8 sm:px-6 lg:grid-cols-[1fr_1.12fr] lg:pt-4 lg:pb-10">
+          <div className="max-lg:text-center">
+            <h1 className="sticker pop-in text-[clamp(46px,7vw,92px)] leading-[1.02]">Tap a game and you're in</h1>
+            <p className="mx-auto mt-5 max-w-md text-lg leading-7 font-medium sm:text-xl lg:mx-0">Free, right in your browser. No download, no sign-up, and no ad before you play.</p>
+            <div className="mt-6 flex flex-wrap gap-3 max-lg:justify-center"><Surprise className="btn btn-primary btn-large" /><Link href="/search" className="btn btn-large">See all games</Link></div>
           </div>
-          <pre className="overflow-x-auto rounded-xl border border-line bg-page p-5 font-mono text-[13px] leading-6 text-soft"><code>
-            <span className="text-muted">{"// The whole integration\n"}</span>
-            {"await "}<span className="text-text">Hiii.init</span>{"();\n"}
-            <span className="text-text">Hiii.gameplayStart</span>{"();\n\n"}
-            <span className="text-muted">{"// Saves follow the player to every device\n"}</span>
-            {"await "}<span className="text-text">Hiii.storage.set</span>{"("}<span className="text-sun">{'"level"'}</span>{", 7);"}
-          </code></pre>
+          <Picture name="hero" first sizes="(min-width: 1024px) 640px, 100vw" className="aspect-[5/4] w-full max-lg:mx-auto max-lg:max-w-md"><PartyScene className="mx-auto w-full max-lg:mt-2 max-lg:max-w-md" /></Picture>
+        </div>
+      </section>
+      <div className="mx-auto max-w-[1240px] px-4 pt-3 sm:px-6">
+        <CategoryRow />
+        <ContinuePlaying />
+        {picked.length > 0 && <section className="mt-10"><h2 className="mb-4 text-3xl sm:text-4xl">Picked by us</h2><GameGrid games={picked} /></section>}
+      </div>
+      <section className="rays mt-10 bg-sun py-10 sm:py-14" style={{ "--rays": "rgb(255 255 255 / 0.26)", "--rays-y": "20%" } as React.CSSProperties}>
+        <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+          <div className="mb-8 flex items-center gap-4"><Picture name="trophy" toy="trophy" className="size-16 sm:size-24" /><h2 className="sticker text-4xl sm:text-6xl">Most played</h2></div>
+          {top.length ? <GameGrid games={top} ranked lead={top.length > 5} /> : <p className="font-medium">No games are live right now. Check back soon.</p>}
+        </div>
+      </section>
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
+        {fromStudios.length > 0 && <section className="mt-14"><h2 className="mb-4 text-3xl sm:text-4xl">New from developers</h2><GameGrid games={fromStudios} /></section>}
+        {popular.length > top.length && <section className="mt-14"><h2 className="mb-4 text-3xl sm:text-4xl">All games</h2><GameGrid games={popular.slice(0, 40)} wide /></section>}
+        <section className="mt-14 grid gap-4 md:grid-cols-3">
+          {promises.map((p) => (
+            <div key={p.name} className="rise rounded-[30px] p-6 shadow-[inset_0_4px_0_rgb(255_255_255/0.4),0_6px_0_rgb(16_34_90/0.14)] max-md:grid max-md:grid-cols-[96px_1fr] max-md:items-center max-md:gap-4" style={{ backgroundColor: p.color }}>
+              <Picture name={p.name} toy={p.toy} className="size-24 md:size-32" />
+              <div><h2 className="text-2xl md:mt-3 md:text-[28px] md:leading-8">{p.title}</h2><p className="mt-1.5 leading-6 font-medium">{p.text}</p></div>
+            </div>
+          ))}
         </section>
       </div>
+      <section className="mx-auto mt-14 max-w-[1240px] px-3 sm:px-6">
+        <div className="rays grid items-center gap-6 rounded-[36px] bg-lime p-6 sm:p-12 lg:grid-cols-[1.3fr_1fr]" style={{ "--rays-y": "50%" } as React.CSSProperties}>
+          <div>
+            <h2 className="sticker text-4xl leading-[1.08] sm:text-6xl">Made a game? Put it here</h2>
+            <p className="mt-4 max-w-lg text-lg leading-7 font-medium">Drop in a ZIP and play it on our site a moment later. A person reviews it and always tells you why. It stays yours, and you can publish it anywhere else too.</p>
+            <Link href="/developers" className="btn btn-primary btn-large mt-6">How it works</Link>
+          </div>
+          <Picture name="developers" sizes="420px" className="mx-auto aspect-square w-full max-w-80" toy="box" />
+        </div>
+      </section>
     </>
   );
 }

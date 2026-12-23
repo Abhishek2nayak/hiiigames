@@ -1,13 +1,15 @@
-import { Blocks, Car, Dices, Footprints, Joystick, type LucideIcon, Sparkle, Trophy, WholeWord } from "lucide-react";
+import type { ToyName } from "@hiii/ui/toys";
 
-export const CATEGORIES: { id: string; name: string; heading: string; Icon: LucideIcon }[] = [
-  { id: "action", name: "Action", heading: "Action games", Icon: Footprints },
-  { id: "arcade", name: "Arcade", heading: "Arcade games", Icon: Joystick },
-  { id: "puzzle", name: "Puzzle", heading: "Puzzle games", Icon: Blocks },
-  { id: "word", name: "Word", heading: "Word games", Icon: WholeWord },
-  { id: "sports", name: "Sports", heading: "Sports and board games", Icon: Trophy },
-  { id: "strategy", name: "Strategy", heading: "Strategy and management games", Icon: Dices },
-  { id: "racing", name: "Racing", heading: "Racing games", Icon: Car },
-  { id: "casual", name: "Casual", heading: "Casual games", Icon: Sparkle },
+/** `color` fills the category's page and tile. All of them carry navy text. */
+export const CATEGORIES: { id: string; name: string; heading: string; toy: ToyName; color: string }[] = [
+  { id: "action", name: "Action", heading: "Action games", toy: "bolt", color: "#ff8a5c" },
+  { id: "arcade", name: "Arcade", heading: "Arcade games", toy: "joystick", color: "#4fd2f5" },
+  { id: "puzzle", name: "Puzzle", heading: "Puzzle games", toy: "blocks", color: "#ffd23f" },
+  { id: "word", name: "Word", heading: "Word games", toy: "letter", color: "#5fe0b7" },
+  { id: "sports", name: "Sports", heading: "Sports and board games", toy: "ball", color: "#b4ea3f" },
+  { id: "strategy", name: "Strategy", heading: "Strategy and management games", toy: "pawn", color: "#8db4ff" },
+  { id: "racing", name: "Racing", heading: "Racing games", toy: "car", color: "#ffb52e" },
+  { id: "casual", name: "Casual", heading: "Casual games", toy: "balloon", color: "#ff9dbf" },
 ];
-export const categoryName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
+export const findCategory = (id: string) => CATEGORIES.find((c) => c.id === id);
+export const categoryName = (id: string) => findCategory(id)?.name ?? id;

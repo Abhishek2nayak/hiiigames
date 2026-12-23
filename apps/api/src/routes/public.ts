@@ -1,8 +1,8 @@
-import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { type Context, HttpError, currentUser, notFound, parse } from "../context.ts";
-import { CATEGORIES, games, plays, reports, studios } from "../db/schema.ts";
+import { CATEGORIES, games, plays, reports, studios, versions } from "../db/schema.ts";
 
 export const card = {
   id: games.id,
@@ -22,6 +22,9 @@ export function present<T extends Row>({ details, likes, dislikes, ...rest }: T)
   // Too few votes say nothing yet, so no rating is shown.
   return { ...rest, ...details!, votes, rating: votes >= 5 ? Math.round((likes / votes) * 100) : null };
 }
+
+/** Fewer loads than this say more about one player's connection than about the game. */
+const ENOUGH_LOADS = 20;
 
 const listQuery = z.object({
   category: z.enum(CATEGORIES).optional(),
@@ -61,12 +64,17 @@ export function publicRoutes(app: FastifyInstance, ctx: Context) {
 
   app.get<{ Params: { slug: string } }>("/games/:slug", async (request) => {
     const [row] = await db
-      .select(card)
+      .select({ ...card, bytes: versions.bytes })
       .from(games)
       .innerJoin(studios, eq(studios.id, games.studioId))
+      .leftJoin(versions, eq(versions.id, games.liveVersionId))
       .where(and(eq(games.slug, request.params.slug), eq(games.status, "live")));
     if (!row) throw notFound("Game");
-    return present(row);
+    // Measured on real players in the last 28 days, phones and computers apart.
+    const speed = await db.select({ mobile: plays.mobile, count: sql<number>`count(*)::int`, ms: sql<number>`(percentile_cont(0.5) within group (order by ${plays.loadMs}))::int` })
+      .from(plays).where(and(eq(plays.gameId, row.id), isNotNull(plays.loadMs), gte(plays.createdAt, new Date(Date.now() - 28 * 86_400_000)))).groupBy(plays.mobile);
+    const typical = (mobile: boolean) => speed.find((s) => s.mobile === mobile && s.count >= ENOUGH_LOADS)?.ms ?? null;
+    return { ...present(row), loadMs: { phone: typical(true), computer: typical(false) } };
   });
 
   app.get<{ Params: { file: string } }>("/covers/:file", async (request, reply) => {
@@ -96,12 +104,13 @@ export function publicRoutes(app: FastifyInstance, ctx: Context) {
 
   app.post<{ Params: { id: string } }>("/plays/:id", async (request, reply) => {
     const id = parse(z.uuid(), request.params.id);
-    const { seconds } = parse(z.object({ seconds: z.number().int().min(0).max(86_400) }), request.body);
+    const { seconds, loadMs } = parse(z.object({ seconds: z.number().int().min(0).max(86_400), loadMs: z.number().int().min(0).max(120_000).optional() }), request.body);
     // Never more time than has really passed since the session began.
     await db
       .update(plays)
       .set({
         loaded: true,
+        ...(loadMs === undefined ? {} : { loadMs: sql`coalesce(${plays.loadMs}, ${loadMs})` }),
         seconds: sql`greatest(${plays.seconds}, least(${seconds}::int, extract(epoch from now() - ${plays.createdAt})::int + 5))`,
       })
       .where(eq(plays.id, id));

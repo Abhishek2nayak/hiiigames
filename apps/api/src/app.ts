@@ -39,7 +39,10 @@ export async function createApp(ctx: Context) {
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ error: { code: "not_found", message: "Not found" } }));
 
-  app.get("/healthz", async () => ({ ok: true }));
+  app.get("/healthz", async () => {
+    await ctx.db.execute("select 1");
+    return { ok: true };
+  });
 
   app.route({
     method: ["GET", "POST"],

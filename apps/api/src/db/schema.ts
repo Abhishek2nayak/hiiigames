@@ -146,7 +146,7 @@ export const games = pgTable(
   ],
 );
 
-export type Finding = { level: "error" | "warning"; message: string };
+export type Finding = { level: "error" | "warning" | "pass"; message: string };
 
 export const versions = pgTable(
   "game_versions",
@@ -198,6 +198,8 @@ export const plays = pgTable(
     mobile: boolean("mobile").notNull(),
     loaded: boolean("loaded").notNull().default(false),
     seconds: integer("seconds").notNull().default(0),
+    /** From pressing Play until the game said it was ready. */
+    loadMs: integer("load_ms"),
     createdAt: createdAt(),
   },
   (t) => [index().on(t.gameId, t.createdAt), index().on(t.userId, t.createdAt)],

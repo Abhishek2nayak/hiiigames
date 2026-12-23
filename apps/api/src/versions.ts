@@ -1,14 +1,17 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
+import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
-import { games, versions } from "./db/schema.ts";
+import { games, session, verification, versions } from "./db/schema.ts";
 import type { Storage } from "./storage.ts";
 import { UploadError, unpack } from "./unpack.ts";
+import { scanForViruses } from "./virus.ts";
 
-export const zipKey = (versionId: string) => `quarantine/${versionId}.zip`;
+/** In the work folder of this machine. */
+export const zipKey = (versionId: string) => `${versionId}.zip`;
 export const folderKey = (slug: string, versionId: string) => `games/${slug}/${versionId}`;
 
 /** Checks and unpacks one uploaded ZIP. Safe to run again after a crash. */
-export async function processVersion(db: Db, storage: Storage, versionId: string) {
+export async function processVersion(db: Db, storage: Storage, clamav: string, versionId: string) {
   const [row] = await db
     .select({ slug: games.slug, previewId: versions.previewId })
     .from(versions)
@@ -17,26 +20,30 @@ export async function processVersion(db: Db, storage: Storage, versionId: string
   if (!row) return;
   const folder = folderKey(row.slug, versionId);
   try {
-    await storage.remove(folder);
-    const result = await unpack(storage.path(zipKey(versionId)), storage.path(folder));
-    const filesHash = await storage.hashFolder(folder);
+    await Promise.all([storage.removeWork(versionId), storage.removeFolder(folder)]);
+    const zip = storage.work(zipKey(versionId));
+    // Before anything is unpacked. When the scanner does not answer, the upload fails instead of slipping through.
+    if (clamav && (await scanForViruses(clamav, zip))) throw new UploadError("The antivirus scan found something harmful in this ZIP.");
+    const { findings } = await unpack(zip, storage.work(versionId));
+    if (clamav) findings.push({ level: "pass", message: "The antivirus scan found nothing" });
+    const files = await storage.addFolder(storage.work(versionId), folder);
     await storage.setRelease(row.previewId, { game: row.slug, version: versionId, status: "live" });
-    await db.update(versions).set({ ...result, filesHash, status: "ready" }).where(eq(versions.id, versionId));
+    await db.update(versions).set({ ...files, findings, status: "ready" }).where(eq(versions.id, versionId));
   } catch (error) {
     if (!(error instanceof UploadError)) console.error(error);
-    await storage.remove(folder);
+    await storage.removeFolder(folder).catch(console.error);
     const message = error instanceof UploadError ? error.message : "Something went wrong on our side. Upload the file again.";
     await db.update(versions).set({ status: "failed", findings: [{ level: "error", message }] }).where(eq(versions.id, versionId));
   } finally {
-    await storage.remove(zipKey(versionId));
+    await Promise.all([storage.removeWork(zipKey(versionId)), storage.removeWork(versionId)]);
   }
 }
 
 /** Runs uploads one at a time, so several large ZIPs cannot exhaust the server. */
-export function createQueue(db: Db, storage: Storage) {
+export function createQueue(db: Db, storage: Storage, { clamav }: Pick<Config, "clamav">) {
   let tail = Promise.resolve();
   const add = (versionId: string) => {
-    tail = tail.then(() => processVersion(db, storage, versionId)).catch(console.error);
+    tail = tail.then(() => processVersion(db, storage, clamav, versionId)).catch(console.error);
   };
   return {
     add,
@@ -47,4 +54,12 @@ export function createQueue(db: Db, storage: Storage) {
       for (const { id } of rows) add(id);
     },
   };
+}
+
+/** Removes what nobody needs any more: uploads that never arrived, and expired sessions and links. */
+export async function tidy(db: Db) {
+  const now = new Date();
+  await db.delete(versions).where(and(eq(versions.status, "uploading"), lt(versions.createdAt, new Date(now.getTime() - 86_400_000))));
+  await db.delete(session).where(lt(session.expiresAt, now));
+  await db.delete(verification).where(lt(verification.expiresAt, now));
 }

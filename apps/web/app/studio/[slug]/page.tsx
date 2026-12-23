@@ -13,5 +13,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StudioPage({ params }: Props) {
   const games = await load(params);
   if (!games[0]) notFound();
-  return <Listing title={games[0].studio.name} note={`${games.length} ${games.length === 1 ? "game" : "games"}`} games={games} empty={null} />;
+  return <Listing title={games[0].studio.name} note={`${games.length} ${games.length === 1 ? "game" : "games"}`} games={games} color="#b4ea3f" picture="trophy" toy="trophy" empty={null} />;
 }

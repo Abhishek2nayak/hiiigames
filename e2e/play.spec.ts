@@ -13,16 +13,16 @@ function watch(page: Page) {
 }
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test("a player goes from the street into a running game and finds it again later", async ({ page }) => {
+test("a player goes from the home page into a running game and finds it again later", async ({ page }) => {
   const problems = watch(page);
   await page.goto("/");
-  await page.getByRole("link", { name: /Teen Dot/ }).last().click();
-  await page.getByRole("button", { name: "Play Teen Dot" }).click();
+  await page.getByRole("link", { name: /Three Dots/ }).last().click();
+  await page.getByRole("button", { name: "Play Three Dots" }).click();
 
   const game = page.frameLocator("iframe");
   await expect(game.getByText("Tap to start")).toBeVisible();
   // The loading cover only goes away after the SDK has connected.
-  await expect(page.getByText("Loading Teen Dot")).toBeHidden();
+  await expect(page.getByText("Loading Three Dots")).toBeHidden();
   await page.locator("iframe").click();
   await expect(game.locator("#score")).toHaveText("0");
   // Nobody bounces the dot, so the round ends on its own.
@@ -31,7 +31,7 @@ test("a player goes from the street into a running game and finds it again later
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Continue playing" })).toBeVisible();
   await page.goto("/library");
-  await expect(page.getByRole("link", { name: /Teen Dot/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Three Dots/ })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -54,7 +54,7 @@ for (const { slug, title, ownShell } of catalog) {
 
 test("every page fits the screen", async ({ page }) => {
   const problems = watch(page);
-  for (const path of ["/", "/category/puzzle", "/category/racing", "/search?q=chai", "/studio/hiiigames", "/library", "/signin", "/developers", "/rules", "/privacy"]) {
+  for (const path of ["/", "/category/puzzle", "/category/racing", "/search?q=tea", "/studio/hiiigames", "/library", "/signin", "/developers", "/rules", "/privacy"]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     expect.soft(await fits(page), path).toBe(true);
@@ -64,10 +64,10 @@ test("every page fits the screen", async ({ page }) => {
 
 test("search finds a game by name", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("searchbox").fill("patang");
+  await page.getByRole("searchbox").fill("kite");
   await page.getByRole("searchbox").press("Enter");
-  await expect(page.getByRole("heading", { name: 'Results for "patang"' })).toBeVisible();
-  await expect(page.locator("main").getByRole("link", { name: /Patang/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: 'Results for "kite"' })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: /Kite Fight/ })).toBeVisible();
 });
 
 test("unknown games show the not found page", async ({ page }) => {

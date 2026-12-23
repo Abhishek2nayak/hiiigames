@@ -7,11 +7,11 @@ const SITE = "https://hiiigames.com";
 function setup(status: Release["status"] = "live") {
   const files = new Set(["index.html", "main.js", "Build/game.wasm.br"]);
   const store: GameStore = {
-    getRelease: async (id) => (id === "teen-dot" ? { version: "v2", status } : null),
+    getRelease: async (id) => (id === "three-dots" ? { version: "v2", status } : null),
     getFile: async (_id, version, path) => (version === "v2" && files.has(path) ? "data" : null),
     getSdk: async () => "sdk",
   };
-  return (path: string, init?: RequestInit, host = "teen-dot.games.test") =>
+  return (path: string, init?: RequestInit, host = "three-dots.games.test") =>
     handleRequest(new Request(`https://${host}${path}`, init), store, SITE);
 }
 

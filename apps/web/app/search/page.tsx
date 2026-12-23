@@ -11,8 +11,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const games = await listGames(query ? { q: query, limit: "60" } : { limit: "60" });
   return (
     <Listing title={query ? `Results for "${query}"` : "All games"} games={games} empty={<>
-      <p>No game matches that. Try a shorter word, or a category like puzzle.</p>
-      <Link href="/search" className="btn mt-4">See all games</Link>
+      <h2 className="text-2xl">No game matches that</h2>
+      <p className="mt-1 text-soft">Try a shorter word, or a category like puzzle.</p>
+      <Link href="/search" className="btn btn-primary mt-4">See all games</Link>
     </>} />
   );
 }

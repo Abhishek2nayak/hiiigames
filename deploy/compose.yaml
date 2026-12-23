@@ -1,0 +1,97 @@
+# Everything except the games domain, on one server. See DEPLOY.md.
+name: hiiigames
+
+x-addresses: &addresses
+  SITE_ORIGIN: https://${SITE_HOST:?}
+  STUDIO_ORIGIN: https://${STUDIO_HOST:?}
+  API_ORIGIN: https://${API_HOST:?}
+  API_URL: http://api:4100
+  GAMES_ORIGIN_TEMPLATE: https://{id}.${GAMES_HOST:?}
+  CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+
+x-service: &service
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    <<: *service
+    image: postgres:18-alpine
+    environment: { POSTGRES_USER: hiii, POSTGRES_DB: hiii, POSTGRES_PASSWORD: "${DB_PASSWORD:?}" }
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck: { test: pg_isready -U hiii, interval: 5s, retries: 20 }
+
+  # One copy only: upload checks and rate limits live in its memory.
+  api:
+    <<: *service
+    build: { context: .., target: api }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      <<: *addresses
+      DATABASE_URL: postgres://hiii:${DB_PASSWORD:?}@db:5432/hiii
+      AUTH_SECRET: ${AUTH_SECRET:?}
+      INTERNAL_KEY: ${INTERNAL_KEY:?}
+      RESEND_API_KEY: ${RESEND_API_KEY:?}
+      EMAIL_FROM: ${EMAIL_FROM:?}
+      STORAGE_URL: ${STORAGE_URL:?}
+      STORAGE_KEY_ID: ${STORAGE_KEY_ID:?}
+      STORAGE_SECRET: ${STORAGE_SECRET:?}
+      STORAGE_REGION: ${STORAGE_REGION:-}
+      CLAMAV: ${CLAMAV:-}
+      TRUSTED_PROXIES: 10.77.0.0/24
+
+  web:
+    <<: *service
+    build: &build { context: .., target: web, args: *addresses }
+    depends_on: { api: { condition: service_healthy } }
+    environment: { <<: *addresses, INTERNAL_KEY: "${INTERNAL_KEY:?}" }
+
+  studio:
+    <<: *service
+    build: { <<: *build, target: studio }
+    depends_on: { api: { condition: service_healthy } }
+    # The review page is on, and the Caddyfile puts a second password in front of it.
+    environment: { <<: *addresses, ADMIN_ENABLED: "1" }
+
+  # HTTPS certificates are fetched and renewed by itself.
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { SITE_HOST: "${SITE_HOST:?}", STUDIO_HOST: "${STUDIO_HOST:?}", API_HOST: "${API_HOST:?}", REVIEW_USER: "${REVIEW_USER:-review}", REVIEW_PASSWORD_HASH: "${REVIEW_PASSWORD_HASH:?}" }
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+
+  # A copy of the database every day, kept for 14 days in deploy/backups.
+  backup:
+    <<: *service
+    image: postgres:18-alpine
+    depends_on: { db: { condition: service_healthy } }
+    environment: { PGPASSWORD: "${DB_PASSWORD:?}" }
+    volumes: ["./backups:/backups", "./backup.sh:/backup.sh:ro"]
+    entrypoint: ["sh", "/backup.sh"]
+
+  # Optional antivirus for uploads. Needs about 1 GB of memory. Start with `--profile antivirus` and set CLAMAV=clamav:3310.
+  clamav:
+    <<: *service
+    image: clamav/clamav:stable
+    profiles: [antivirus]
+    volumes: ["clamav:/var/lib/clamav"]
+    configs: [{ source: clamd, target: /etc/clamav/clamd.conf }]
+
+configs:
+  clamd:
+    content: |
+      Foreground yes
+      User clamav
+      DatabaseDirectory /var/lib/clamav
+      TCPSocket 3310
+      TCPAddr 0.0.0.0
+      StreamMaxLength 110M
+      MaxScanSize 500M
+      MaxFileSize 110M
+
+volumes: { db: {}, caddy: {}, clamav: {} }
+
+networks:
+  default: { ipam: { config: [{ subnet: 10.77.0.0/24 }] } }

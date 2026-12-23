@@ -21,13 +21,27 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail) {
       requireEmailVerification: true,
       minPasswordLength: 10,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, url }) =>
-        sendEmail(user.email, "Reset your hiiigames password", `Open this link to choose a new password:\n${url}\n\nIf you did not ask for this, ignore this email.`),
+      sendResetPassword: ({ user, url }) => sendEmail(user.email, {
+        subject: "Reset your hiiigames password",
+        text: ["Use this link to choose a new password. It works for one hour."],
+        button: { label: "Choose a new password", url },
+        note: "If you did not ask for this, ignore this email. Your password stays the same.",
+      }),
+      onPasswordReset: ({ user }) => sendEmail(user.email, {
+        subject: "Your password was changed",
+        text: ["The password of your hiiigames account was just changed, and every device was signed out."],
+        button: { label: "Sign in", url: `${config.siteOrigin}/signin` },
+        note: "If this was not you, choose a new password right away with the forgot password link.",
+      }),
     },
     emailVerification: {
       sendOnSignUp: true,
-      sendVerificationEmail: ({ user, url }) =>
-        sendEmail(user.email, "Confirm your email for hiiigames", `Open this link to confirm your email:\n${url}`),
+      sendVerificationEmail: ({ user, url }) => sendEmail(user.email, {
+        subject: "Confirm your email for hiiigames",
+        text: [`Hi ${user.name}, one tap and your account is ready.`],
+        button: { label: "Confirm my email", url },
+        note: "If you did not create this account, ignore this email.",
+      }),
     },
     user: {
       additionalFields: {

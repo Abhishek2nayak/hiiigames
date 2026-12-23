@@ -16,6 +16,8 @@ const migrationsFolder = path.resolve(import.meta.dirname, "../../migrations");
 export async function openDatabase(url: string, folder: string | null) {
   if (url) {
     const pool = new pg.Pool({ connectionString: url });
+    // A restarting database drops idle connections. Without this, that would stop the whole API.
+    pool.on("error", (error) => console.error("Database connection lost:", error.message));
     const db = drizzlePg(pool, { schema });
     await migratePg(db, { migrationsFolder });
     return { db: db as Db, close: () => pool.end() };

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { plays, versions } from "../src/db/schema.ts";
 import { DETAILS, INDEX, PASSWORD, cover, startServer, zip } from "./helpers.ts";
@@ -24,13 +24,14 @@ test("accounts: adults only, confirmed email, and nobody can make themselves an 
 test("a game goes from upload through review to players", async () => {
   const [dev, admin] = await Promise.all([s.signUp("dev@example.com", "Dev"), s.admin()]);
   expect((await dev.post("/v1/studio", { name: "Mango Works", agree: true })).status).toBe(201);
-  const { id } = (await dev.post("/v1/studio/games", DETAILS)).json;
+  // A title is enough to start.
+  const { id } = (await dev.post("/v1/studio/games", { title: DETAILS.title })).json;
 
   const first = await s.upload(dev, id, zip({ "build/index.html": INDEX, "build/main.js": "fetch('https://ads.badsite.io/x')", "__MACOSX/x": "junk" }));
   expect(first.status).toBe(202);
   let game = (await dev.get(`/v1/studio/games/${id}`)).json;
   expect(game.versions[0]).toMatchObject({ status: "ready", fileCount: 2 });
-  expect(game.versions[0].findings).toEqual([{ level: "warning", message: expect.stringContaining("ads.badsite.io") }]);
+  expect(game.versions[0].findings.filter((f: any) => f.level !== "pass")).toEqual([{ level: "warning", message: expect.stringContaining("ads.badsite.io") }]);
   const preview = new URL(game.versions[0].previewOrigin).hostname.split(".")[0]!;
   expect(await release(preview)).toMatchObject({ game: "mango-drop", version: first.id });
 
@@ -42,10 +43,14 @@ test("a game goes from upload through review to players", async () => {
   const submit = () => dev.post(`/v1/studio/games/${id}/submit`, { versionId: first.id });
   expect((await submit()).json.error.code).toBe("two_factor_required");
   await s.enableTwoFactor(dev);
+  expect((await submit()).json.error.code).toBe("no_details");
+  expect((await dev.call("PUT", `/v1/studio/games/${id}`, DETAILS)).status).toBe(200);
   expect((await submit()).json.error.code).toBe("no_cover");
   expect((await dev.put(`/v1/studio/games/${id}/cover`, Buffer.from("<svg onload=alert(1)>"), { "content-type": "image/png" })).status).toBe(400);
   expect((await dev.put(`/v1/studio/games/${id}/cover`, await cover(), { "content-type": "image/png" })).status).toBe(200);
   expect((await submit()).status).toBe(200);
+  await expect.poll(() => s.lastEmail("admin@example.com")).toContain("Waiting for review: Mango Drop");
+  await expect.poll(() => s.lastEmail("dev@example.com")).toContain("We received Mango Drop");
   // Nothing can change while a person is reviewing it.
   expect((await dev.call("PUT", `/v1/studio/games/${id}`, DETAILS)).status).toBe(409);
 
@@ -53,6 +58,7 @@ test("a game goes from upload through review to players", async () => {
   expect((await decide({ decision: "rejected", note: "" })).status).toBe(400);
   expect((await decide({ decision: "approved" })).status).toBe(200);
   expect((await decide({ decision: "approved" })).status).toBe(409);
+  await expect.poll(() => s.lastEmail("dev@example.com")).toContain("Mango Drop is live");
   expect(await release("mango-drop")).toMatchObject({ version: first.id, status: "live" });
   expect((await s.browser().get("/v1/games?q=mango")).json.games).toHaveLength(1);
   expect((await s.browser().get("/v1/games?q=%25")).json.games).toHaveLength(0);
@@ -114,7 +120,12 @@ test("ratings need real play time, and votes are counted once", async () => {
   await player.post(`/v1/plays/${play}`, { seconds: 9999 });
   expect((await rate(1)).status).toBe(403); // claimed time is capped by the clock
   await s.ctx.db.update(plays).set({ createdAt: sql`now() - interval '1 minute'` }).where(sql`${plays.id} = ${play}`);
-  await player.post(`/v1/plays/${play}`, { seconds: 45 });
+  await player.post(`/v1/plays/${play}`, { seconds: 45, loadMs: 1800 });
+  // One player says little about a game, so nothing is shown until there are enough.
+  expect((await player.get("/v1/games/mango-drop")).json).toMatchObject({ loadMs: { computer: null, phone: null }, bytes: expect.any(Number) });
+  const others = await s.ctx.db.insert(plays).values(Array.from({ length: 19 }, () => ({ gameId: id, mobile: false, loadMs: 2200 }))).returning({ id: plays.id });
+  expect((await player.get("/v1/games/mango-drop")).json.loadMs).toEqual({ computer: 2200, phone: null });
+  await s.ctx.db.delete(plays).where(inArray(plays.id, others.map((o) => o.id)));
   await rate(1); await rate(1); await rate(-1);
   const game = await s.ctx.db.query.games.findFirst({ where: (g, { eq }) => eq(g.id, id) });
   expect(game).toMatchObject({ likes: 0, dislikes: 1, plays: 1 });

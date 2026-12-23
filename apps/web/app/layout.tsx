@@ -1,37 +1,46 @@
+import { ToyDefs } from "@hiii/ui/toys";
+import { Wordmark } from "@hiii/ui/trio";
 import type { Metadata, Viewport } from "next";
-import { Baloo_2, Mukta } from "next/font/google";
+import { Bagel_Fat_One, Figtree } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Header } from "@/components/header";
+import { Dock, Header } from "@/components/header";
+import { CoverProvider } from "@/components/cover";
+import { asset, coverPictures } from "@/lib/assets";
 import "./globals.css";
 
-// Both families include Devanagari, for the Hindi version of the site.
-const baloo = Baloo_2({ subsets: ["latin"], weight: ["600"], variable: "--font-baloo" });
-const mukta = Mukta({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mukta" });
+const bagel = Bagel_Fat_One({ subsets: ["latin"], weight: "400", variable: "--font-bagel" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
 const studio = process.env.STUDIO_ORIGIN ?? "http://localhost:3001";
+const contact = process.env.CONTACT_EMAIL;
+const share = asset("share");
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_ORIGIN ?? "http://localhost:3000"),
   title: { default: "hiiigames: free games in your browser", template: "%s | hiiigames" },
-  description: "Carrom, kites, chai and more. Free games that open in your browser, with no download and no login.",
+  description: "Free games that open in your browser. No download, no sign-up, and no ad before you play.",
+  openGraph: { siteName: "hiiigames", type: "website", ...(share ? { images: [share] } : {}) },
+  twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = { themeColor: "#0f131c" };
+export const viewport: Viewport = { themeColor: "#4fd2f5", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${baloo.variable} ${mukta.variable}`}>
+    <html lang="en" className={`${bagel.variable} ${figtree.variable}`}>
       <body className="flex min-h-svh flex-col">
+        <ToyDefs />
         <Header />
-        <main className="flex-1">{children}</main>
-        <footer className="mt-20 border-t border-line">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap gap-x-6 gap-y-3 px-4 py-8 text-soft sm:px-6">
-            <Link href="/developers" className="hover:text-text">For developers</Link>
-            <a href={studio} className="hover:text-text">Developer Studio</a>
-            <Link href="/rules" className="hover:text-text">Content rules</Link>
-            <Link href="/privacy" className="hover:text-text">Privacy</Link>
+        <main className="flex-1"><CoverProvider pictures={coverPictures()}>{children}</CoverProvider></main>
+        <footer className="mt-20 rounded-t-[36px] bg-ink text-white max-md:pb-24">
+          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-10 gap-y-6 px-6 py-10">
+            <Link href="/" aria-label="hiiigames, back to the start"><Wordmark /></Link>
+            <nav aria-label="About" className="flex flex-wrap gap-x-7 gap-y-1 font-medium [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:text-sun">
+              <Link href="/developers">For developers</Link><a href={studio}>Developer Studio</a><Link href="/rules">Content rules</Link><Link href="/privacy">Privacy</Link>{contact && <a href={`mailto:${contact}`}>Contact</a>}
+            </nav>
           </div>
         </footer>
+        <Dock />
       </body>
     </html>
   );

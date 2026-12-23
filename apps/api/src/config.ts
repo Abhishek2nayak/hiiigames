@@ -25,6 +25,15 @@ export const config = {
   databaseUrl: setting("DATABASE_URL", ""),
   resendApiKey: setting("RESEND_API_KEY", ""),
   emailFrom: setting("EMAIL_FROM", "hiiigames <hello@localhost>"),
+  /** S3 address of the bucket, such as https://<account>.r2.cloudflarestorage.com/<bucket>. Empty means a local folder. */
+  storageUrl: setting("STORAGE_URL", ""),
+  storageKeyId: setting("STORAGE_KEY_ID", ""),
+  storageSecret: setting("STORAGE_SECRET", ""),
+  /** Cloudflare R2 calls it "auto". Other S3 services want their own, such as us-east-1. */
+  storageRegion: process.env.STORAGE_REGION || "auto",
+  /** host:port of a ClamAV server. Without one, uploads skip the antivirus step. */
+  clamav: process.env.CLAMAV ?? "",
+  quiet: false,
   /** Proxies whose X-Forwarded-For is believed, as addresses or ranges. */
   trustedProxies: process.env.TRUSTED_PROXIES ?? "loopback",
   dataDir: path.resolve(import.meta.dirname, "../../..", process.env.DATA_DIR ?? ".data"),

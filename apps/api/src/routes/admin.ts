@@ -1,14 +1,20 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { type Context, HttpError, audit, notFound, parse, requireAdmin } from "../context.ts";
+import { type Context, HttpError, audit, notFound, notify, parse, requireAdmin } from "../context.ts";
 import { auditLogs, games, reports, reviews, studios, user as users, versions } from "../db/schema.ts";
+import type { Email } from "../email.ts";
 import { folderKey } from "../versions.ts";
 
 type ById = { Params: { id: string } };
 
 export function adminRoutes(app: FastifyInstance, ctx: Context) {
   const { db, storage, config } = ctx;
+
+  const tellOwner = async (studioId: string, email: Email) => {
+    const studio = await db.query.studios.findFirst({ where: eq(studios.id, studioId) });
+    if (studio?.ownerId) await notify(ctx, { id: studio.ownerId }, email);
+  };
 
   app.get("/admin/overview", async (request) => {
     await requireAdmin(ctx, request);
@@ -60,6 +66,16 @@ export function adminRoutes(app: FastifyInstance, ctx: Context) {
       }
       await tx.insert(auditLogs).values({ actorId: admin.id, action: `version.${decision}`, target: id, details: { game: game.slug } });
     });
+    const title = game.draft.title;
+    void tellOwner(game.studioId, decision === "approved" ? {
+      subject: `${title} is live`,
+      text: ["Your game passed the review and players can open it now.", ...(note ? [`From the reviewer: ${note}`] : [])],
+      button: { label: "See your game", url: `${config.siteOrigin}/game/${game.slug}` },
+    } : {
+      subject: decision === "rejected" ? `${title} was not accepted` : `${title} needs a few changes`,
+      text: ["A person played your game. This is what they wrote:", note, ...(decision === "rejected" ? [] : ["Upload a new version when it is ready and send it again. There is no limit on tries."])],
+      button: { label: "Open it in the Studio", url: `${config.studioOrigin}/games/${game.id}` },
+    });
     return { ok: true };
   });
 
@@ -79,6 +95,12 @@ export function adminRoutes(app: FastifyInstance, ctx: Context) {
       if (game.liveVersionId) await storage.setRelease(game.slug, { game: game.slug, version: game.liveVersionId, status: "live" });
     } else {
       await db.update(games).set({ featured: action === "feature" }).where(eq(games.id, id));
+    }
+    if (action === "suspend" || action === "restore") {
+      void tellOwner(game.studioId, action === "suspend" ? {
+        subject: `${game.draft.title} was switched off`,
+        text: ["We took your game offline while we look at a problem with it. Players cannot open it for now.", "Reply to this email if you think this is a mistake."],
+      } : { subject: `${game.draft.title} is back`, text: ["We looked into it, and your game is available again."] });
     }
     await audit(db, admin.id, `game.${action}`, id, { game: game.slug });
     return { ok: true };

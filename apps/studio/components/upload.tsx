@@ -3,6 +3,8 @@
 import { ApiError, api } from "@hiii/ui/client";
 import { Problem } from "@hiii/ui/form";
 import { useAction } from "@hiii/ui/hooks";
+import { Toy } from "@hiii/ui/toys";
+import { FileArchive } from "lucide-react";
 import { useState } from "react";
 import { size } from "@/lib/format";
 
@@ -26,6 +28,28 @@ function send(url: string, file: File, onProgress: (part: number) => void) {
   });
 }
 
+/** Sends one ZIP to an existing game. The check starts by itself afterwards. */
+export async function uploadVersion(gameId: string, file: File, notes: string, onProgress: (part: number) => void) {
+  if (file.size > MAX_BYTES) throw new ApiError(413, "too_large", "The ZIP is larger than 100 MB");
+  onProgress(0);
+  const { uploadUrl } = await api<{ uploadUrl: string }>(`/v1/studio/games/${gameId}/versions`, { body: { notes } });
+  await send(uploadUrl, file, onProgress);
+}
+
+export function DropZone({ file, busy, part, onFile }: { file: File | null; busy: boolean; part: number; onFile: (file: File | null) => void }) {
+  const [over, setOver] = useState(false);
+  return (
+    <label className={`relative flex min-h-44 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[22px] border-[3px] border-dashed p-5 text-center transition-[background-color,border-color,transform] duration-200 focus-within:border-royal ${over ? "scale-[1.02] border-royal bg-[#fff3c4]" : "border-ink/25 bg-raised hover:border-royal"}`}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) onFile(e.dataTransfer.files[0] ?? null); }}>
+      {file ? <FileArchive size={48} strokeWidth={1.75} aria-hidden className="pop-in text-royal" /> : <Toy name="box" className={`size-20 ${over ? "toy-hop" : ""}`} />}
+      <span className={`mt-2 max-w-full text-lg leading-6 font-semibold text-balance ${file ? "truncate" : ""}`}>{file ? file.name : "Drop your ZIP here, or choose it"}</span>
+      <span className="text-sm text-muted tabular-nums">{busy && file ? `Uploading ${Math.round(part * 100)}%` : file ? `${size(file.size)}. Choose again to replace it` : "Up to 100 MB, with index.html at the top"}</span>
+      {busy && file && <span aria-hidden className="absolute inset-x-0 bottom-0 h-3 origin-left bg-good transition-transform duration-200" style={{ transform: `scaleX(${part})` }} />}
+      <input type="file" name="zip" accept=".zip,application/zip" aria-label="Game ZIP" disabled={busy} className="sr-only" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+    </label>
+  );
+}
+
 export function Upload({ gameId, first, onDone }: { gameId: string; first: boolean; onDone: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [part, setPart] = useState(0);
@@ -37,24 +61,16 @@ export function Upload({ gameId, first, onDone }: { gameId: string; first: boole
       const form = event.currentTarget;
       const notes = String(new FormData(form).get("notes"));
       void run(async () => {
-        if (file.size > MAX_BYTES) throw new ApiError(413, "too_large", "The ZIP is larger than 100 MB");
-        setPart(0);
-        const { uploadUrl } = await api<{ uploadUrl: string }>(`/v1/studio/games/${gameId}/versions`, { body: { notes } });
-        await send(uploadUrl, file, setPart);
+        await uploadVersion(gameId, file, notes, setPart);
         setFile(null);
         form.reset();
       }).then(onDone);
     }}>
-      <h2 className="text-lg">{first ? "Upload your game" : "Upload a new version"}</h2>
-      <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-control border border-dashed border-line bg-page p-4 text-center transition-colors focus-within:border-sun hover:border-muted"
-        onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!busy) setFile(e.dataTransfer.files[0] ?? null); }}>
-        <span className="font-medium">{file ? file.name : "Choose a ZIP, or drop it here"}</span>
-        <span className="text-sm text-muted">{file ? size(file.size) : "Up to 100 MB, with index.html at the top"}</span>
-        <input type="file" name="zip" accept=".zip,application/zip" aria-label="Game ZIP" disabled={busy} className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-      </label>
-      {file && <label className="mt-4 block"><span className="font-medium">What changed</span><input name="notes" maxLength={500} placeholder={first ? "First version" : ""} className="field mt-1 h-10" /></label>}
+      <h2 className="mb-4 text-2xl">{first ? "Upload your game" : "Upload a new version"}</h2>
+      <DropZone file={file} busy={busy} part={part} onFile={setFile} />
+      {file && <label className="mt-4 block"><span className="font-semibold">What changed</span><input name="notes" maxLength={500} placeholder={first ? "First version" : ""} className="field mt-1.5 h-12" /></label>}
       <div className="mt-4 empty:hidden"><Problem>{error?.message}</Problem></div>
-      {file && <button className="btn btn-primary mt-4 tabular-nums" disabled={busy}>{busy ? `Uploading ${Math.round(part * 100)}%` : "Upload"}</button>}
+      {file && <button className="btn btn-primary btn-large mt-4 w-full" disabled={busy}>{busy ? "Uploading" : "Upload"}</button>}
     </form>
   );
 }

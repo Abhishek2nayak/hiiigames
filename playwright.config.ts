@@ -21,7 +21,7 @@ export default defineConfig({
   // Tests always start their own servers, with an empty database of their own.
   webServer: [
     { command: "node e2e/start-api.ts", url: `${API}/healthz`, timeout: 60_000, env: { ...env, PORT: "4300" } },
-    // A port, not a URL: Node on Windows cannot resolve names like teen-dot.localhost.
+    // A port, not a URL: Node on Windows cannot resolve names like three-dots.localhost.
     { command: "node apps/game-edge/src/dev-server.ts", port: GAMES_PORT, timeout: 15_000, env },
     { command: "pnpm --filter @hiii/web exec next start -p 3200", port: 3200, timeout: 20_000, env },
     { command: "pnpm --filter @hiii/studio exec next start -p 3201", port: 3201, timeout: 20_000, env },

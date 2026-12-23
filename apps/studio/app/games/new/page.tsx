@@ -1,18 +1,43 @@
 "use client";
 
 import { api } from "@hiii/ui/client";
+import { Field, Problem } from "@hiii/ui/form";
+import { useAction } from "@hiii/ui/hooks";
 import { useRouter } from "next/navigation";
-import { DetailsForm } from "@/components/details-form";
+import { useRef, useState } from "react";
+import { DropZone, uploadVersion } from "@/components/upload";
+
+/** "my-cool_game v2.zip" becomes "My cool game v2". */
+const titleFrom = (file: string) => {
+  const words = file.replace(/\.zip$/i, "").replace(/[-_.]+/g, " ").trim().slice(0, 50);
+  return words.slice(0, 1).toUpperCase() + words.slice(1);
+};
 
 export default function NewGamePage() {
   const router = useRouter();
+  const [title, setTitle] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [part, setPart] = useState(0);
+  const { busy, error, run } = useAction();
+  const created = useRef<string>(undefined);
   return (
-    <div className="max-w-xl">
-      <h1 className="mb-6 text-2xl leading-8">New game</h1>
-      <DetailsForm action="Create game" onSave={async (body) => {
-        const { id } = await api<{ id: string }>("/v1/studio/games", { body });
-        router.push(`/games/${id}`);
-      }} />
+    <div className="mx-auto max-w-2xl">
+      <h1 className="text-4xl sm:text-5xl">New game</h1>
+      <p className="mt-2 text-lg text-soft">A name and a ZIP are enough to start. Only you can see it until a person has reviewed it.</p>
+      <form className="panel pop-in mt-6 space-y-5 sm:p-8" onSubmit={(event) => {
+        event.preventDefault();
+        void run(async () => {
+          // After a failed upload the game already exists, so a second try only sends the file again.
+          created.current ??= (await api<{ id: string }>("/v1/studio/games", { body: { title } })).id;
+          if (file) await uploadVersion(created.current, file, "", setPart);
+          router.push(`/games/${created.current}`);
+        });
+      }}>
+        <DropZone file={file} busy={busy} part={part} onFile={(next) => { setFile(next); if (next && !title) setTitle(titleFrom(next.name)); }} />
+        <Field label="Title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} readOnly={created.current !== undefined} minLength={2} maxLength={50} required hint="Also becomes the address of your game, which stays the same later" />
+        <Problem>{error?.message}</Problem>
+        <button className="btn btn-primary btn-large w-full" disabled={busy}>{busy ? "One moment" : file ? "Create and upload" : "Create without a ZIP for now"}</button>
+      </form>
     </div>
   );
 }

@@ -1,0 +1,14 @@
+.git
+.claude
+.data*
+.env*
+!.env.example
+**/node_modules
+**/.next
+**/dist
+**/.wrangler
+**/*.tsbuildinfo
+design
+deploy
+test-results
+playwright-report

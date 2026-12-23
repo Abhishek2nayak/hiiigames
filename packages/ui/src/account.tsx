@@ -65,17 +65,17 @@ export function AccountSettings({ user }: { user: User }) {
     <div className="max-w-2xl space-y-6">
       <section className="panel flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl">{user.name}</h2>
+          <h2 className="text-2xl">{user.name}</h2>
           <p className="text-soft">{user.email}</p>
         </div>
         <button type="button" className="btn" disabled={signOut.busy} onClick={() => signOut.run(() => api("/auth/sign-out", { body: {} }).then(() => location.assign("/")))}>Sign out</button>
       </section>
       <section className="panel">
-        <h2 className="mb-2 text-xl">Two-step sign-in</h2>
+        <h2 className="mb-2 text-2xl">Two-step sign-in</h2>
         <TwoStep user={user} />
       </section>
       <section className="panel">
-        <h2 className="mb-2 text-xl">Delete account</h2>
+        <h2 className="mb-2 text-2xl">Delete account</h2>
         <form className="max-w-sm space-y-4" onSubmit={(event) => {
           const password = value(event, "password");
           void remove.run(() => api("/auth/delete-user", { body: { password } }).then(() => location.assign("/")));

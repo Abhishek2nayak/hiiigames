@@ -1,16 +1,13 @@
-const COLORS = ["#ff5a3c", "#ffb800", "#1fc7a0"];
+const COLORS = ["#ff5a2b", "#ffc21a", "#12b5e5"];
 
 /** The product name. Its three i's are our characters. */
 export function Wordmark({ suffix = "games" }: { suffix?: string }) {
   return (
-    <span className="flex items-end font-display text-[28px] leading-none font-semibold">
+    <span className="wordmark flex items-end font-display text-[27px] leading-none">
       h
-      <svg viewBox="0 0 214 132" className="mx-0.5 mb-1 h-6" aria-hidden="true">
+      <svg viewBox="0 -8 214 140" className="mx-0.5 mb-[3px] h-[25px] overflow-visible" aria-hidden="true">
         {COLORS.map((color, i) => (
-          <g key={color} transform={`translate(${i * 77} 0)`}>
-            <circle cx="30" cy="22" r="21" fill={color} />
-            <rect y="48" width="60" height="84" rx="19" fill={color} />
-          </g>
+          <g key={color} transform={`translate(${i * 77} 0)`}><g fill={color}><circle cx="30" cy="20" r="23" /><rect y="50" width="60" height="82" rx="22" /></g></g>
         ))}
       </svg>
       {suffix}

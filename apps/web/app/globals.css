@@ -1,11 +1,24 @@
 @import "@hiii/ui/theme.css";
 
-/* The street on the home page */
-.door-sign rect { fill: #fff0d6; transition: fill 150ms var(--ease-out); }
-.door-sign text { fill: #17203a; }
-.door-art { transition: transform 180ms var(--ease-out); }
-.door:hover .door-sign rect, .door:focus-visible .door-sign rect { fill: #ffb800; }
-.door:hover .door-art { transform: translateY(-4px); }
-.door:focus-visible { outline: none; }
-.door:focus-visible .door-sign rect { stroke: #fff; stroke-width: 4; }
-@media (prefers-reduced-motion: reduce) { .door:hover .door-art { transform: none; } }
+.game-card { box-shadow: 0 6px 0 rgb(16 34 90 / 0.14); transition: transform 420ms var(--ease-spring), box-shadow 260ms var(--ease-out); }
+.game-card:active { transform: translateY(5px); box-shadow: 0 1px 0 rgb(16 34 90 / 0.14); transition-duration: 70ms; }
+.game-card img, .game-card svg { transition: transform 600ms var(--ease-out); }
+.gleam { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.5) 44% 53%, transparent 55%); transform: translateX(-80%); }
+.rank { transition: transform 420ms var(--ease-spring); transform-origin: 30% 80%; }
+.category-tile { box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.45), 0 5px 0 rgb(16 34 90 / 0.2); transition: transform 320ms var(--ease-spring), box-shadow 200ms var(--ease-out); }
+.category-tile:active { transform: translateY(4px) scale(0.97); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.45), 0 1px 0 rgb(16 34 90 / 0.2); }
+.category-toy { transition: transform 480ms var(--ease-spring); }
+@media (hover: hover) {
+  .game-card:hover { transform: translateY(-8px) rotate(-0.7deg); box-shadow: 0 14px 0 rgb(16 34 90 / 0.14); }
+  .game-card:hover img, .game-card:hover svg { transform: scale(1.06); }
+  .game-card:hover .gleam { transform: translateX(90%); transition: transform 800ms var(--ease-out); }
+  .game-card:hover .rank { transform: rotate(-10deg) scale(1.12); }
+  .category-tile:hover { transform: translateY(-5px); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.45), 0 10px 0 rgb(16 34 90 / 0.2); }
+  .category-tile:hover .category-toy { transform: translateY(-9px) rotate(-8deg) scale(1.12); }
+}
+.dice-roll { animation: roll 600ms var(--ease-out) infinite; }
+@keyframes roll { to { transform: rotate(360deg); } }
+.press { transition: transform 300ms var(--ease-spring), background-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+.press:active { transform: scale(0.86); }
+.press[aria-pressed="true"] svg { animation: beat 480ms var(--ease-spring); }
+@keyframes beat { 0% { transform: scale(0.5); } 60% { transform: scale(1.35); } }

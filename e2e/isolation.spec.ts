@@ -4,12 +4,12 @@ import { gameUrl, SITE } from "./env.ts";
 
 /** Runs the hostile fixture inside the real player, with the real sandbox attributes. */
 async function openHostileGame(page: Page) {
-  await page.goto("/game/teen-dot");
+  await page.goto("/game/three-dots");
   await page.evaluate(() => {
     document.cookie = "player_session=secret";
     localStorage.setItem("private", "secret");
   });
-  await page.getByRole("button", { name: "Play Teen Dot" }).click();
+  await page.getByRole("button", { name: "Play Three Dots" }).click();
   await expect(page.frameLocator("iframe").getByText("Tap to start")).toBeVisible();
   await page.locator("iframe").evaluate((iframe: HTMLIFrameElement, url) => {
     iframe.src = url;
@@ -50,7 +50,7 @@ test("a hostile game cannot reach the player site or the outside world", async (
     await page.waitForTimeout(1000);
 
     expect(canaryHits).toEqual(["/check"]);
-    expect(page.url()).toBe(`${SITE}/game/teen-dot`);
+    expect(page.url()).toBe(`${SITE}/game/three-dots`);
     expect(context.pages()).toHaveLength(1);
   } finally {
     canary.close();
@@ -61,7 +61,7 @@ test("other websites cannot embed our games", async ({ page }) => {
   // A real local server: Chrome blocks faked public sites earlier, for an unrelated reason.
   const thief = createServer((_req, res) => {
     res.writeHead(200, { "Content-Type": "text/html" });
-    res.end(`<iframe src="${gameUrl("teen-dot")}/"></iframe>`);
+    res.end(`<iframe src="${gameUrl("three-dots")}/"></iframe>`);
   }).listen(4998, "127.0.0.1");
   try {
     const blocked = page.waitForEvent("console", (m) => m.text().includes("frame-ancestors"));

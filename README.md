@@ -53,15 +53,18 @@ player site. Keep it passing: it guards the main security promise of the platfor
 | `apps/game-edge` | Serves game files from the games domain (Cloudflare Worker) |
 | `packages/ui` | Theme, forms and game player shared by both sites |
 | `packages/sdk` | SDK used by games, plus the page's side of the connection |
+| `deploy/` | Runs everything on one server with Docker |
+| `design/ASSET-PROMPTS.md` | Prompts for every picture on the site |
 | `games/` | Our own games. `catalog.json` lists them, `kit/` is their shared shell |
 
 The API publishes everything in `games/catalog.json` when it starts.
 
-## Before it can go online
+## Put it online
 
-`.env.example` lists every setting. These parts are not done yet:
+[DEPLOY.md](DEPLOY.md) goes through it step by step.
 
-- Uploaded games are stored on the API's own disk. The Worker reads from R2, so `apps/api/src/storage.ts`
-  needs an R2 version before the two can run on different machines.
-- Upload checks run inside the API process. Run one copy of the API until they move to a shared queue.
-- Rate limits are counted in memory, per copy of the API.
+Known limits:
+
+- Run one copy of the API. Upload checks and rate limits live in its memory.
+- The developer agreement has not been checked by a lawyer, and there are no player terms yet.
+- Ads and payouts do not exist. The SDK's ad calls answer that no ad was shown.

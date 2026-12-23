@@ -47,21 +47,16 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
 
   await developer.getByRole("link", { name: "New game" }).click();
   await developer.getByLabel("Title").fill("Mango Drop");
-  await developer.getByLabel("One line about it").fill("Catch the falling mangoes");
-  await developer.getByLabel("Description").fill("Move the basket and catch every mango before it lands.");
-  await developer.getByLabel("Input 1", { exact: true }).fill("Drag");
-  await developer.getByLabel("What input 1 does").fill("Move the basket");
-  await developer.getByRole("button", { name: "Create game" }).click();
-
-  // A ZIP that breaks the rules is refused, with a reason.
-  const send = async (files: Record<string, string>) => {
+  const send = async (files: Record<string, string>, button: string) => {
     await developer.getByLabel("Game ZIP").setInputFiles({ name: "game.zip", mimeType: "application/zip", buffer: zip(files) });
-    await developer.getByRole("button", { name: "Upload", exact: true }).click();
+    await shot(developer, `studio-${button.toLowerCase().replaceAll(" ", "-")}`);
+    await developer.getByRole("button", { name: button, exact: true }).click();
   };
-  await send({ "readme.txt": "no game here" });
+  // A ZIP that breaks the rules is refused, with a reason.
+  await send({ "readme.txt": "no game here" }, "Create and upload");
   await expect(developer.getByText("Check failed")).toBeVisible();
 
-  await send({ "index.html": '<!doctype html><script src="/_hiii/sdk/v1.js"></script><h1>Mangoes</h1><script src="game.js"></script>', "game.js": "Hiii.init();" });
+  await send({ "index.html": '<!doctype html><script src="/_hiii/sdk/v1.js"></script><h1>Mangoes</h1><script src="game.js"></script>', "game.js": "Hiii.init();" }, "Upload");
   await expect(developer.getByText("Ready to submit")).toBeVisible();
   await developer.getByRole("button", { name: "Play preview" }).click();
   await developer.getByRole("button", { name: "Play Mango Drop" }).click();
@@ -71,6 +66,12 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
 
   await expect(developer.getByRole("button", { name: "Send for review" })).toBeDisabled();
   await developer.getByRole("tab", { name: "Store page" }).click();
+  await developer.getByLabel("One line about it").fill("Catch the falling mangoes");
+  await developer.getByLabel("Description").fill("Move the basket and catch every mango before it lands.");
+  await developer.getByLabel("Input 1", { exact: true }).fill("Drag");
+  await developer.getByLabel("What input 1 does").fill("Move the basket");
+  await developer.getByRole("button", { name: "Save" }).click();
+  await expect(developer.getByText("Saved")).toBeVisible();
   await developer.locator('input[type="file"]').setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: await cover() });
   await expect(developer.getByText("Replace cover")).toBeVisible();
   await shot(developer, "studio-details");
@@ -92,6 +93,11 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await shot(reviewer, "studio-review");
   await reviewer.getByRole("button", { name: "Approve" }).click();
   await expect(reviewer.getByText("Nothing is waiting.")).toBeVisible();
+  // The developer hears about it by email.
+  await expect.poll(async () => {
+    const mails = (await readdir(".data-e2e/outbox")).filter((f) => f.endsWith("-ravi@example.com.txt"));
+    return (await Promise.all(mails.map((f) => readFile(`.data-e2e/outbox/${f}`, "utf8")))).filter((text) => text.includes("Mango Drop")).length;
+  }).toBe(2);
 
   const player = await (await browser.newContext()).newPage();
   await signUp(player, SITE, "player@example.com");
@@ -133,10 +139,10 @@ test("saves follow a signed-in player to another device", async ({ browser }) =>
   const laptop = await (await browser.newContext()).newPage();
   await signUp(laptop, SITE, "saver@example.com");
   const open = async (page: Page) => {
-    await page.goto(`${SITE}/game/teen-dot`);
-    await page.getByRole("button", { name: "Play Teen Dot" }).click();
-    await expect(page.getByText("Loading Teen Dot")).toBeHidden();
-    return page.frames().find((f) => f.url().includes("teen-dot."))!;
+    await page.goto(`${SITE}/game/three-dots`);
+    await page.getByRole("button", { name: "Play Three Dots" }).click();
+    await expect(page.getByText("Loading Three Dots")).toBeHidden();
+    return page.frames().find((f) => f.url().includes("three-dots."))!;
   };
   const stored = laptop.waitForResponse((r) => r.url().endsWith("/save") && r.ok());
   await (await open(laptop)).evaluate(() => (window as any).Hiii.storage.set("level", 7));

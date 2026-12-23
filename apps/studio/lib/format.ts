@@ -1,4 +1,4 @@
-const numbers = new Intl.NumberFormat("en-IN");
+const numbers = new Intl.NumberFormat("en-US");
 const dates = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const times = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 

@@ -5,3 +5,6 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+# drizzle-kit, a development tool, still asks for an esbuild with a known hole.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": ^0.28.2

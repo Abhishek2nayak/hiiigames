@@ -12,10 +12,10 @@ const parts: [string, string][] = [
 ];
 export default function AgreementPage() {
   return (
-    <article className="mx-auto max-w-2xl py-12 text-soft">
-      <h1 className="text-2xl leading-8 text-text">Developer agreement</h1>
-      <p className="mt-3 rounded-control bg-raised px-3 py-2 text-text">Draft. A lawyer has not checked this text yet.</p>
-      {parts.map(([title, text]) => <section key={title} className="mt-6"><h2 className="text-lg text-text">{title}</h2><p className="mt-1">{text}</p></section>)}
+    <article className="panel mx-auto my-8 max-w-2xl sm:p-10 text-soft">
+      <h1 className="text-4xl text-text">Developer agreement</h1>
+      <p className="mt-3 rounded-control bg-[#ffe48a] px-4 py-3 font-medium text-text">Draft. A lawyer has not checked this text yet.</p>
+      {parts.map(([title, text]) => <section key={title} className="mt-6"><h2 className="text-xl text-text">{title}</h2><p className="mt-1">{text}</p></section>)}
     </article>
   );
 }

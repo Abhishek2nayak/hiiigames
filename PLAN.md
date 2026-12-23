@@ -12,8 +12,10 @@ Phase 0, 1, aur Phase 2 aur 3 ka bada hissa code mein hai aur local par chalta h
 | Alag `admin/` app | Studio ke andar Review page. Public Studio mein `ADMIN_ENABLED` band rakhna hai |
 | Admin ke liye passkey | Authenticator app ka code |
 | Studio mein team members | Ek studio, ek owner |
-| Files R2 mein | Abhi API ki disk par. R2 wala hissa baaki hai |
-| Upload par malware scan aur automatic browser test | Abhi ZIP rules, code pattern check, insaan ka review aur isolation |
+| Files R2 mein | Ho gaya. Local par disk, online par R2 ya koi bhi S3 storage |
+| Upload par malware scan aur automatic browser test | Dus automatic checks, ClamAV (on karna padta hai), insaan ka review aur isolation. Browser test nahi bana |
+| Hosting | Ek server par Docker, `DEPLOY.md` dekho. Games Cloudflare Worker se chalte hain |
+| Design | Gali aur train wali theme hata di. Ab glossy, rang-birangi theme, global audience ke liye |
 | Ads aur payouts | Nahi bane. SDK ke ad calls "koi ad nahi" jawab dete hain |
 
 ## 1. Hum kya bana rahe hain

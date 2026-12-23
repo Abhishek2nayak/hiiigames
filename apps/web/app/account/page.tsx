@@ -7,10 +7,10 @@ import Link from "next/link";
 export default function AccountPage() {
   const user = useUser();
   return (
-    <div className="mx-auto max-w-[1440px] px-4 pt-10 sm:px-6">
-      <h1 className="mb-6 text-4xl leading-tight">Account</h1>
+    <div className="mx-auto max-w-[1240px] px-4 pt-8 sm:px-6">
+      <h1 className="mb-6 text-5xl">Account</h1>
       {user && <AccountSettings user={user} />}
-      {user === null && <Link href="/signin?next=/account" className="btn btn-primary">Sign in</Link>}
+      {user === null && <div className="panel max-w-md"><p className="text-soft">Sign in to keep your saves and favourites on every device.</p><Link href="/signin?next=/account" className="btn btn-primary mt-4">Sign in</Link></div>}
     </div>
   );
 }

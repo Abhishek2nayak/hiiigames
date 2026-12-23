@@ -14,7 +14,7 @@ export const PASSWORD = "correct horse battery";
 
 export async function startServer() {
   const dataDir = await mkdtemp(path.join(tmpdir(), "hiii-api-"));
-  const ctx = await createContext({ ...config, dataDir, databaseUrl: "" }, true);
+  const ctx = await createContext({ ...config, dataDir, databaseUrl: "", quiet: true }, true);
   const app = await createApp(ctx);
   let visitors = 0;
 

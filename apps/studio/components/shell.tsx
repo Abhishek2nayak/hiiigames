@@ -23,31 +23,31 @@ export function Shell({ siteOrigin, reviews, children }: { siteOrigin: string; r
     if (user === null && !open) router.replace(`/signin?next=${encodeURIComponent(path)}`);
   }, [user, open, path, router]);
 
-  const brand = <Link href="/" className="flex items-end gap-2" aria-label="hiiigames Studio"><Wordmark /><span className="pb-0.5 text-soft">Studio</span></Link>;
-  if (open) return <div className="px-4 pt-8"><div className="mx-auto max-w-sm">{brand}</div><main>{children}</main></div>;
+  const brand = <Link href="/" className="flex items-center gap-2.5" aria-label="hiiigames Studio"><Wordmark /><span className="rounded-lg bg-ink px-2 py-0.5 text-sm font-semibold text-white">Studio</span></Link>;
+  if (open) return <div className="px-4 pt-6"><div className="flex justify-center">{brand}</div><main>{children}</main></div>;
   if (!user) return null;
 
   const items: [string, string, LucideIcon][] = [["/", "Games", Gamepad2], ["/games/new", "New game", Plus], ["/account", "Account", UserRound]];
   if (reviews && user.role === "admin") items.push(["/review", "Review", ClipboardCheck]);
-  const row = "flex h-9 shrink-0 items-center gap-2.5 rounded-control px-2.5 transition-colors";
+  const row = "flex h-12 shrink-0 items-center gap-2.5 rounded-[15px] px-3 md:gap-3 md:px-4 font-semibold transition-[background-color,transform] duration-200 active:scale-[0.97]";
 
   return (
     <Me value={user}>
-      <div className="md:grid md:min-h-svh md:grid-cols-[248px_1fr]">
-        <aside className="border-line px-4 pt-5 max-md:border-b md:sticky md:top-0 md:flex md:h-svh md:flex-col md:border-r md:pb-4">
-          <div className="px-2.5">{brand}</div>
-          <nav aria-label="Studio" className="scroll-row mt-5 flex gap-1 max-md:pb-3 md:flex-col">
+      <div className="md:grid md:min-h-svh md:grid-cols-[272px_1fr]">
+        <aside className="z-20 bg-card shadow-[0_5px_0_rgb(16_34_90/0.1)] max-md:sticky max-md:top-0 max-md:rounded-b-[24px] max-md:px-3 max-md:pt-4 md:sticky md:top-4 md:m-4 md:mr-0 md:flex md:h-[calc(100svh-32px)] md:flex-col md:rounded-[28px] md:p-4">
+          <div className="px-2">{brand}</div>
+          <nav aria-label="Studio" className="scroll-row mt-3 flex gap-1 max-md:pb-3 md:mt-6 md:flex-col">
             {items.map(([href, label, Icon]) => {
               const active = path === href || (href === "/" && /^\/games\/(?!new)/.test(path));
-              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${row} ${active ? "bg-raised text-text" : "text-soft hover:text-text"}`}><Icon size={16} strokeWidth={1.75} aria-hidden />{label}</Link>;
+              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`${row} ${active ? "bg-sun" : "hover:bg-raised"}`}><Icon size={20} strokeWidth={2.25} aria-hidden />{label}</Link>;
             })}
           </nav>
           <nav aria-label="Help" className="mt-auto flex-col gap-1 max-md:hidden md:flex">
-            <a href={`${siteOrigin}/developers#sdk`} className={`${row} text-soft hover:text-text`}><BookOpen size={16} strokeWidth={1.75} aria-hidden />SDK</a>
-            <a href={siteOrigin} className={`${row} text-soft hover:text-text`}><ExternalLink size={16} strokeWidth={1.75} aria-hidden />Player site</a>
+            <a href={`${siteOrigin}/developers#sdk`} className={`${row} hover:bg-raised`}><BookOpen size={20} strokeWidth={2.25} aria-hidden />SDK</a>
+            <a href={siteOrigin} className={`${row} hover:bg-raised`}><ExternalLink size={20} strokeWidth={2.25} aria-hidden />Player site</a>
           </nav>
         </aside>
-        <main className="min-w-0 px-4 py-8 sm:px-8"><div className="mx-auto max-w-[1200px]">{children}</div></main>
+        <main className="min-w-0 px-3 py-8 sm:px-8"><div className="mx-auto max-w-[1200px]">{children}</div></main>
       </div>
     </Me>
   );

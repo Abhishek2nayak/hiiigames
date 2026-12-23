@@ -4,7 +4,7 @@ import { Prose } from "@/components/prose";
 export const metadata: Metadata = { title: "Content rules" };
 export default function RulesPage() {
   return (
-    <Prose title="Content rules">
+    <Prose title="Content rules" color="#ffd23f">
       <p>Children play here too, often without an account. Every game has to be fine for them.</p>
       <h2>Not allowed</h2>
       <ul>

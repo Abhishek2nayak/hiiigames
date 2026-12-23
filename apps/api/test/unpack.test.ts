@@ -29,8 +29,10 @@ test.each([
   ["programs", { "index.html": INDEX, "run.exe": "MZ" }, /not allowed/],
   ["hidden files", { "index.html": INDEX, ".env": "x" }, /not supported/],
   ["names that clash on some systems", { "index.html": INDEX, "a.js": "1", "A.js": "2" }, /twice/],
+  ["programs under another name", { "index.html": INDEX, "level.data": new Uint8Array([0x4d, 0x5a, 0x90, 0, 3]) }, /Windows program/],
+  ["pages disguised as images", { "index.html": INDEX, "a.png": "<script>alert(1)</script>" }, /pretending/],
   ["miners", { "index.html": INDEX, "x.js": "new CoinHive.Anonymous()" }, /mining/],
-])("refuses %s", (_name, files, message) => expect(run(zip(files as Record<string, string>))).rejects.toThrow(message));
+])("refuses %s", (_name, files, message) => expect(run(zip(files as Record<string, string | Uint8Array>))).rejects.toThrow(message));
 test("refuses files that are not a ZIP", () => expect(run(Buffer.from("hello"))).rejects.toThrow(/valid ZIP/));
 test("stops a ZIP bomb by its real size", async () => {
   const limit = LIMITS.bytes;
@@ -42,4 +44,11 @@ test("stops a ZIP bomb by its real size", async () => {
   } finally {
     LIMITS.bytes = limit;
   }
+});
+
+test("tells the developer what it checked", async () => {
+  const warnings = async (files: Record<string, string>) => (await run(zip(files))).findings.filter((f) => f.level === "warning").map((f) => f.message).join("\n");
+  expect(await warnings({ "index.html": `${INDEX}<script src="game.js"></script>`, "game.js": "Hiii.init()" })).toBe("");
+  const bad = await warnings({ "index.html": '<script src="/main.js"></script><img src="art/gone.png"><input type=password>', "a.js": `${"_0xab12f;".repeat(101)}"https://www.google-analytics.com"` });
+  for (const part of ["/main.js", "art/gone.png", "password", "scrambled", "tracker", "SDK was not found"]) expect(bad).toContain(part);
 });

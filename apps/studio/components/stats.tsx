@@ -21,14 +21,15 @@ export function GameStats({ gameId }: { gameId: string }) {
   const figures: [string, string][] = [
     ["Plays", number(total.plays)], ["Got past loading", percent(total.loaded, total.plays)],
     ["Median time played", total.medianSeconds === null ? "None yet" : duration(total.medianSeconds)], ["On phones", percent(total.mobile, total.plays)],
+    ["Typical loading time", total.loadMs === null ? "None yet" : `${(total.loadMs / 1000).toFixed(1)} s`],
   ];
   return (
     <>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-        {figures.map(([label, value]) => <div key={label}><dt className="text-soft">{label}</dt><dd className="mt-1 text-2xl leading-8 tabular-nums">{value}</dd></div>)}
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-5">
+        {figures.map(([label, value]) => <div key={label}><dt className="text-soft">{label}</dt><dd className="mt-1 font-display text-3xl tabular-nums">{value}</dd></div>)}
       </dl>
       <figure className="mt-8">
-        <figcaption className="font-medium">Plays per day, last 28 days</figcaption>
+        <figcaption className="font-semibold">Plays per day, last 28 days</figcaption>
         <div className="mt-4 grid grid-cols-[auto_1fr] gap-x-3">
           <div className="flex h-60 flex-col justify-between text-right text-sm leading-none text-muted tabular-nums"><span>{number(top)}</span><span>{number(top / 2)}</span><span>0</span></div>
           <div className="relative h-60" onPointerLeave={() => setActive(null)}>
@@ -36,13 +37,13 @@ export function GameStats({ gameId }: { gameId: string }) {
             <div className="absolute inset-0 flex">
               {days.map((d, i) => (
                 <div key={d.date} className="flex h-full flex-1 items-end px-px sm:px-0.5" onPointerEnter={() => setActive(i)} onPointerDown={() => setActive(i)}>
-                  <span className={`mx-auto w-full max-w-6 rounded-t transition-colors ${active === null || active === i ? "bg-sun" : "bg-sun/50"}`} style={{ height: `${(d.plays / top) * 100}%` }} />
+                  <span className={`mx-auto w-full max-w-6 rounded-t transition-colors ${active === null || active === i ? "bg-royal" : "bg-royal/35"}`} style={{ height: `${(d.plays / top) * 100}%` }} />
                 </div>
               ))}
             </div>
             {active !== null && (
-              <div className="pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-lg border border-line bg-raised px-3 py-1.5 whitespace-nowrap" style={active < 14 ? { left: `${(active / 28) * 100}%` } : { right: `${((27 - active) / 28) * 100}%` }}>
-                <span className="font-medium tabular-nums">{number(days[active]!.plays)}</span> <span className="text-soft">on {day(days[active]!.date)}</span>
+              <div className="pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-xl bg-ink px-3 py-1.5 text-white whitespace-nowrap" style={active < 14 ? { left: `${(active / 28) * 100}%` } : { right: `${((27 - active) / 28) * 100}%` }}>
+                <span className="font-medium tabular-nums">{number(days[active]!.plays)}</span> <span>on {day(days[active]!.date)}</span>
               </div>
             )}
           </div>

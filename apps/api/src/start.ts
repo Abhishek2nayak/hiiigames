@@ -9,6 +9,7 @@ import { createQueue } from "./versions.ts";
 
 export async function createContext(config: Config, inMemory = false): Promise<Context & { close: () => Promise<void> }> {
   const { db, close } = await openDatabase(config.databaseUrl, inMemory ? null : path.join(config.dataDir, "db"));
-  const storage = new Storage(config.dataDir);
-  return { config, db, storage, auth: createAuth(db, config, createEmail(config)), queue: createQueue(db, storage), close };
+  const storage = new Storage(config);
+  const sendEmail = createEmail(config);
+  return { config, db, storage, sendEmail, auth: createAuth(db, config, sendEmail), queue: createQueue(db, storage, config), close };
 }

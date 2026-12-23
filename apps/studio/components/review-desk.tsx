@@ -17,7 +17,7 @@ type Data = {
   games: { id: string; slug: string; title: string; status: GameStatus; featured: boolean; plays: number; studio: string }[];
   log: { id: string; action: string; target: string; createdAt: string; actor: string | null }[];
 };
-const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="mt-10"><h2 className="mb-3 text-lg">{title}</h2>{children}</section>;
+const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="mt-10"><h2 className="mb-4 text-2xl">{title}</h2>{children}</section>;
 
 export function ReviewDesk() {
   const { data, error, reload } = useApi<Data>("/v1/admin/overview");
@@ -28,7 +28,7 @@ export function ReviewDesk() {
 
   return (
     <>
-      <h1 className="text-2xl leading-8">Review</h1>
+      <h1 className="text-4xl sm:text-5xl">Review</h1>
       <div className="mt-4 empty:hidden"><Problem>{failed?.message}</Problem></div>
       <Section title={`Waiting for review: ${data.queue.length}`}>
         {!data.queue.length && <p className="text-soft">Nothing is waiting.</p>}
@@ -38,9 +38,9 @@ export function ReviewDesk() {
               <div className="min-w-0">
                 <div className="flex gap-4">
                   <Thumb cover={v.details.cover} title={v.details.title} className="w-28" />
-                  <div className="min-w-0"><h3 className="text-lg">{v.details.title}</h3><p className="text-soft">{v.studio}, version {v.number}, {v.isUpdate ? "update" : "new game"}</p><p className="text-sm text-muted tabular-nums">{time(v.submittedAt)}, {size(v.bytes)} in {v.fileCount} {v.fileCount === 1 ? "file" : "files"}</p></div>
+                  <div className="min-w-0"><h3 className="text-2xl">{v.details.title}</h3><p className="text-soft">{v.studio}, version {v.number}, {v.isUpdate ? "update" : "new game"}</p><p className="text-sm text-muted tabular-nums">{time(v.submittedAt)}, {size(v.bytes)} in {v.fileCount} {v.fileCount === 1 ? "file" : "files"}</p></div>
                 </div>
-                <p className="mt-4 font-medium">{v.details.tagline}</p>
+                <p className="mt-4 font-semibold">{v.details.tagline}</p>
                 <p className="mt-1 whitespace-pre-line text-soft">{v.details.description}</p>
                 <p className="mt-3 text-sm text-muted">{v.details.category}{v.details.mobile ? ", says it works on phones" : ", computer only"}</p>
                 {v.notes && <p className="mt-3 text-soft">What changed: {v.notes}</p>}
@@ -52,7 +52,7 @@ export function ReviewDesk() {
                 const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
                 void post(`versions/${v.id}/decision`, Object.fromEntries(form));
               }}>
-                <label className="block"><span className="font-medium">Note to the developer</span><textarea name="note" rows={5} maxLength={2000} className="field mt-1" /></label>
+                <label className="block"><span className="font-semibold">Note to the developer</span><textarea name="note" rows={5} maxLength={2000} className="field mt-1.5" /></label>
                 <p className="mt-1 text-sm text-muted">Needed unless you approve</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button name="decision" value="approved" className="btn btn-primary" disabled={busy}>Approve</button>
@@ -66,34 +66,34 @@ export function ReviewDesk() {
       </Section>
       <Section title={`Open reports: ${data.reports.length}`}>
         {!data.reports.length && <p className="text-soft">No open reports.</p>}
-        <ul className="divide-y divide-line">
+        <ul className="panel divide-y divide-line empty:hidden">
           {data.reports.map((r) => (
             <li key={r.id} className="flex flex-wrap items-start gap-4 py-3">
-              <div className="min-w-0 flex-1"><p><span className="font-medium">{r.slug}</span>, {r.reason}</p><p className="break-words whitespace-pre-line text-soft">{r.details || "No details given"}</p><p className="text-sm text-muted">{time(r.createdAt)}</p></div>
-              <button type="button" className="btn h-9 px-3" disabled={busy} onClick={() => post(`reports/${r.id}/resolve`)}>Mark as handled</button>
+              <div className="min-w-0 flex-1"><p><span className="font-semibold">{r.slug}</span>, {r.reason}</p><p className="break-words whitespace-pre-line text-soft">{r.details || "No details given"}</p><p className="text-sm text-muted">{time(r.createdAt)}</p></div>
+              <button type="button" className="btn btn-small" disabled={busy} onClick={() => post(`reports/${r.id}/resolve`)}>Mark as handled</button>
             </li>
           ))}
         </ul>
       </Section>
       <Section title="Games">
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="panel divide-y divide-line">
           {data.games.map((g) => (
             <li key={g.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-2.5 sm:grid-cols-[1fr_9rem_7rem_auto]">
-              <span className="min-w-0 truncate"><span className="font-medium">{g.title}</span> <span className="text-muted">{g.studio}</span></span>
+              <span className="min-w-0 truncate"><span className="font-semibold">{g.title}</span> <span className="text-muted">{g.studio}</span></span>
               <Status value={g.status} />
               <span className="tabular-nums sm:text-right">{number(g.plays)} <span className="text-muted">plays</span></span>
               <span className="flex justify-end gap-2">
-                <button type="button" className="btn h-9 px-3" aria-pressed={g.featured} disabled={busy} onClick={() => post(`games/${g.id}`, { action: g.featured ? "unfeature" : "feature" })}>{g.featured ? "Unfeature" : "Feature"}</button>
+                <button type="button" className="btn btn-small" aria-pressed={g.featured} disabled={busy} onClick={() => post(`games/${g.id}`, { action: g.featured ? "unfeature" : "feature" })}>{g.featured ? "Unfeature" : "Feature"}</button>
                 {g.status === "suspended"
-                  ? <button type="button" className="btn h-9 px-3" disabled={busy} onClick={() => post(`games/${g.id}`, { action: "restore" })}>Restore</button>
-                  : <button type="button" className="btn h-9 px-3 text-bad" disabled={busy} onClick={() => confirm(`Suspend ${g.title}? It goes offline at once.`) && post(`games/${g.id}`, { action: "suspend" })}>Suspend</button>}
+                  ? <button type="button" className="btn btn-small" disabled={busy} onClick={() => post(`games/${g.id}`, { action: "restore" })}>Restore</button>
+                  : <button type="button" className="btn btn-small text-bad" disabled={busy} onClick={() => confirm(`Suspend ${g.title}? It goes offline at once.`) && post(`games/${g.id}`, { action: "suspend" })}>Suspend</button>}
               </span>
             </li>
           ))}
         </ul>
       </Section>
       <Section title="Recent actions">
-        <ul className="space-y-1 text-soft">{data.log.map((l) => <li key={l.id} className="flex flex-wrap gap-x-4"><span className="w-32 text-muted tabular-nums">{time(l.createdAt)}</span><span>{l.actor ?? "Deleted account"}</span><span className="font-mono text-[13px]">{l.action}</span></li>)}</ul>
+        <ul className="panel space-y-1 text-soft empty:hidden">{data.log.map((l) => <li key={l.id} className="flex flex-wrap gap-x-4"><span className="w-32 text-muted tabular-nums">{time(l.createdAt)}</span><span>{l.actor ?? "Deleted account"}</span><span className="font-mono text-[13px]">{l.action}</span></li>)}</ul>
       </Section>
     </>
   );

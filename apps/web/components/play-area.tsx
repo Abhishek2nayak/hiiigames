@@ -43,11 +43,11 @@ function usePlaySession(gameId: string) {
       const id = api<{ id: string }>("/v1/plays", { body: { gameId, mobile: matchMedia("(pointer: coarse)").matches } }).then((r) => r.id, () => null);
       session.current = { id, seconds: 0, since: null };
     },
-    ready() {
+    ready(loadMs: number) {
       const s = session.current;
       if (!s) return;
       s.since = Date.now();
-      void s.id.then((id) => id && api(`/v1/plays/${id}`, { body: { seconds: 0 } })).catch(() => {});
+      void s.id.then((id) => id && api(`/v1/plays/${id}`, { body: { seconds: 0, loadMs: Math.min(loadMs, 120_000) } })).catch(() => {});
     },
   };
 }
@@ -130,23 +130,23 @@ export function PlayArea({ game, origin, poster }: { game: Game; origin: string;
       // The player closed the share sheet.
     }
   };
-  const icon = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
-  const tool = "flex h-10 min-w-10 items-center justify-center gap-2 rounded-control px-2.5 text-soft transition-colors hover:bg-raised hover:text-text aria-pressed:text-sun";
+  const icon = { size: 22, strokeWidth: 2.25, "aria-hidden": true } as const;
+  const tool = "press flex h-12 min-w-12 items-center justify-center gap-2 rounded-control px-3 font-semibold hover:bg-raised aria-pressed:bg-ink aria-pressed:text-sun";
 
   return (
     <>
       <GamePlayer
         title={game.title} origin={origin} poster={poster} saves={saves}
-        className="h-[min(78svh,46rem)] min-h-80 max-sm:rounded-none sm:aspect-[16/10] sm:w-full"
+        className="h-[min(76svh,46rem)] min-h-80 border-[6px] border-card shadow-[0_6px_0_rgb(16_34_90/0.14)] max-sm:h-[70svh] sm:w-full"
         onStart={() => { addRecent(game.slug); session.start(); }}
         onReady={session.ready}
       />
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 sm:px-0">
+      <div className="panel mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3.5 sm:py-4">
         <div>
-          <h1 className="text-3xl leading-tight">{game.title}</h1>
+          <h1 className="text-3xl leading-tight sm:text-4xl">{game.title}</h1>
           <p className="text-soft">by <Link className="hover:text-text hover:underline" href={`/studio/${game.studio.slug}`}>{game.studio.name}</Link></p>
         </div>
-        <div className="-mx-2 flex items-center">
+        <div className="-mx-2 flex flex-wrap items-center gap-1">
           <button type="button" className={tool} aria-pressed={mine?.rating === 1} aria-label="Like" onClick={() => rate(1)}><ThumbsUp {...icon} />{game.rating !== null && <span className="tabular-nums">{game.rating}%</span>}</button>
           <button type="button" className={tool} aria-pressed={mine?.rating === -1} aria-label="Dislike" onClick={() => rate(-1)}><ThumbsDown {...icon} /></button>
           <button type="button" className={tool} aria-pressed={Boolean(mine?.favourite)} aria-label="Favourite" onClick={() => withAccount(async (now) => {
@@ -158,7 +158,7 @@ export function PlayArea({ game, origin, poster }: { game: Game; origin: string;
           <button type="button" className={tool} aria-label="Report a problem" onClick={() => dialog.current?.showModal()}><Flag {...icon} /></button>
         </div>
       </div>
-      {act.error && <p role="alert" className="mt-2 px-4 text-bad sm:px-0">{act.error.message}</p>}
+      {act.error && <p role="alert" className="mt-3 rounded-control bg-card px-4 py-3 font-medium text-bad">{act.error.message}</p>}
       <ReportDialog dialog={dialog} game={game} />
     </>
   );
@@ -168,8 +168,8 @@ function ReportDialog({ dialog, game }: { dialog: React.RefObject<HTMLDialogElem
   const { busy, error, run } = useAction();
   const [sent, setSent] = useState(false);
   return (
-    <dialog ref={dialog} aria-labelledby="report-title" className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-card border border-line bg-card p-5 text-text backdrop:bg-black/60">
-      <h2 id="report-title" className="text-xl">{sent ? "Report sent" : `Report ${game.title}`}</h2>
+    <dialog ref={dialog} aria-labelledby="report-title" className="m-auto w-[min(26rem,calc(100vw-2rem))] pop-in rounded-card bg-card p-6 text-text backdrop:bg-ink/60">
+      <h2 id="report-title" className="text-2xl">{sent ? "Report sent" : `Report ${game.title}`}</h2>
       {sent ? <p className="mt-2 text-soft">Thank you. A person on our team will look at it.</p> : (
         <form id="report" className="mt-4 space-y-4" onSubmit={(event) => {
           event.preventDefault();
@@ -177,7 +177,7 @@ function ReportDialog({ dialog, game }: { dialog: React.RefObject<HTMLDialogElem
           void run(() => api(`/v1/games/${game.id}/report`, { body }).then(() => setSent(true)));
         }}>
           <label className="block"><span className="font-medium">What is wrong</span>
-            <select name="reason" className="field mt-1 h-11">
+            <select name="reason" className="field mt-1 h-12">
               <option value="broken">It does not work</option><option value="inappropriate">It shows something inappropriate</option>
               <option value="copyright">It copies someone else's work</option><option value="privacy">It asks for personal information</option><option value="other">Something else</option>
             </select>

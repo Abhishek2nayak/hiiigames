@@ -1,0 +1,1 @@
+ALTER TABLE "plays" ADD COLUMN "load_ms" integer;

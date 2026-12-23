@@ -8,8 +8,8 @@ import { and, desc, eq, gte, inArray, max, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import sharp from "sharp";
 import { z } from "zod";
-import { type Context, HttpError, audit, notFound, parse, requireUser } from "../context.ts";
-import { CATEGORIES, games, plays, reviews, studios, versions } from "../db/schema.ts";
+import { type Context, HttpError, audit, notFound, notify, parse, requireUser } from "../context.ts";
+import { CATEGORIES, type GameDetails, games, plays, reviews, studios, versions } from "../db/schema.ts";
 import { LIMITS } from "../unpack.ts";
 import { folderKey, zipKey } from "../versions.ts";
 
@@ -24,6 +24,8 @@ const details = z.object({
   mobile: z.boolean(),
   controls: z.array(z.object({ input: z.string().trim().min(1).max(40), action: z.string().trim().min(1).max(80) })).min(1).max(8),
 });
+/** Enough to start uploading. The rest is only needed before a review. */
+const EMPTY = { tagline: "", description: "", category: "casual", mobile: false, controls: [], cover: null } satisfies Omit<GameDetails, "title">;
 const slugify = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
 const isDuplicate = (error: unknown) => {
   const code = (e: unknown) => (e as { code?: string } | undefined)?.code;
@@ -85,12 +87,12 @@ export function studioRoutes(app: FastifyInstance, ctx: Context) {
 
   app.post("/studio/games", { config: { rateLimit: { max: 20, timeWindow: "1 hour" } } }, async (request, reply) => {
     const { studio } = await requireStudio(request);
-    const body = parse(details, request.body);
-    const slug = slugify(body.title);
+    const { title } = parse(details.pick({ title: true }), request.body);
+    const slug = slugify(title);
     if (slug.length < 2) throw new HttpError(400, "invalid", "title: use at least two letters or numbers from a to z");
     if (RESERVED.test(slug)) throw new HttpError(409, "taken", "That title cannot be used. Choose another one");
     try {
-      const [game] = await db.insert(games).values({ slug, studioId: studio.id, draft: { ...body, cover: null } }).returning({ id: games.id });
+      const [game] = await db.insert(games).values({ slug, studioId: studio.id, draft: { title, ...EMPTY } }).returning({ id: games.id });
       return await reply.status(201).send(game);
     } catch (error) {
       if (isDuplicate(error)) throw new HttpError(409, "taken", "A game with that title already exists");
@@ -170,7 +172,7 @@ export function studioRoutes(app: FastifyInstance, ctx: Context) {
     if (given.length !== expected.length || !timingSafeEqual(given, expected) || Number(expires) < Date.now()) {
       throw new HttpError(403, "expired", "This upload link has expired. Start the upload again");
     }
-    const file = storage.path(zipKey(id));
+    const file = storage.work(zipKey(id));
     await mkdir(path.dirname(file), { recursive: true });
     let size = 0;
     const meter = new Transform({
@@ -184,12 +186,12 @@ export function studioRoutes(app: FastifyInstance, ctx: Context) {
       await pipeline(request.body, meter, createWriteStream(file, { flags: "wx" }));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new HttpError(409, "used", "This upload link was already used");
-      await storage.remove(zipKey(id));
+      await storage.removeWork(zipKey(id));
       throw error;
     }
     const updated = await db.update(versions).set({ status: "processing" }).where(and(eq(versions.id, id), eq(versions.status, "uploading"))).returning({ id: versions.id });
     if (!updated.length) {
-      await storage.remove(zipKey(id));
+      await storage.removeWork(zipKey(id));
       throw new HttpError(409, "used", "This upload link was already used");
     }
     queue.add(id);
@@ -197,10 +199,11 @@ export function studioRoutes(app: FastifyInstance, ctx: Context) {
   });
 
   app.post<ById>("/studio/games/:id/submit", async (request) => {
-    const { user, game } = await requireGame(request);
+    const { user, studio, game } = await requireGame(request);
     const { versionId } = parse(z.object({ versionId: z.uuid() }), request.body);
     if (!user.twoFactorEnabled) throw new HttpError(403, "two_factor_required", "Turn on two-step sign-in before you submit a game");
     if (game.status === "suspended") throw new HttpError(409, "suspended", "This game is suspended");
+    if (!details.safeParse(game.draft).success) throw new HttpError(400, "no_details", "Fill in the store page first");
     if (!game.draft.cover) throw new HttpError(400, "no_cover", "Add a cover image first");
     await db.transaction(async (tx) => {
       await tx.select({ id: games.id }).from(games).where(eq(games.id, game.id)).for("update");
@@ -209,6 +212,16 @@ export function studioRoutes(app: FastifyInstance, ctx: Context) {
       const done = await tx.update(versions).set({ status: "in_review", submittedAt: new Date() })
         .where(and(eq(versions.id, versionId), eq(versions.gameId, game.id), eq(versions.status, "ready"))).returning({ id: versions.id });
       if (!done.length) throw new HttpError(409, "not_ready", "This version cannot be submitted");
+    });
+    void notify(ctx, { id: user.id }, {
+      subject: `We received ${game.draft.title}`,
+      text: ["Your game is in the review line. A person will play it, and you get an email with the result either way.", "You can keep the page open or close it. Nothing else is needed from you."],
+      button: { label: "See the status", url: `${config.studioOrigin}/games/${game.id}` },
+    });
+    void notify(ctx, { role: "admin" }, {
+      subject: `Waiting for review: ${game.draft.title}`,
+      text: [`${studio.name} sent a version for review.`],
+      button: { label: "Open the review page", url: `${config.studioOrigin}/review` },
     });
     return { ok: true };
   });
@@ -251,6 +264,7 @@ export function studioRoutes(app: FastifyInstance, ctx: Context) {
         plays: sql<number>`count(*)::int`,
         loaded: sql<number>`count(*) filter (where ${plays.loaded})::int`,
         mobile: sql<number>`count(*) filter (where ${plays.mobile})::int`,
+        loadMs: sql<number | null>`(percentile_cont(0.5) within group (order by ${plays.loadMs}))::int`,
         medianSeconds: sql<number | null>`(percentile_cont(0.5) within group (order by ${plays.seconds}) filter (where ${plays.loaded}))::int`,
       }).from(plays).where(where),
     ]);

@@ -1,9 +1,11 @@
+import { eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import type { z } from "zod";
 import type { Auth } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
-import { auditLogs } from "./db/schema.ts";
+import { auditLogs, user } from "./db/schema.ts";
+import type { Email, SendEmail } from "./email.ts";
 import type { Storage } from "./storage.ts";
 import type { createQueue } from "./versions.ts";
 
@@ -12,6 +14,7 @@ export type Context = {
   db: Db;
   auth: Auth;
   storage: Storage;
+  sendEmail: SendEmail;
   queue: ReturnType<typeof createQueue>;
 };
 
@@ -50,6 +53,16 @@ export async function requireAdmin(ctx: Context, request: FastifyRequest) {
   if (user.role !== "admin") throw notFound("Page");
   if (!user.twoFactorEnabled) throw new HttpError(403, "two_factor_required", "Turn on two-step sign-in first");
   return user;
+}
+
+/** Tells people about something that already happened, so a mail problem never undoes it. */
+export async function notify({ db, sendEmail }: Context, who: { id: string } | { role: "admin" }, email: Email) {
+  try {
+    const people = await db.select({ email: user.email }).from(user).where("id" in who ? eq(user.id, who.id) : eq(user.role, who.role)).limit(20);
+    await Promise.all(people.map((p) => sendEmail(p.email, email)));
+  } catch (error) {
+    console.error("Notification not sent", error);
+  }
 }
 
 export const audit = (db: Db, actorId: string, action: string, target: string, details: Record<string, unknown> = {}) =>

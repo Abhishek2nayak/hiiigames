@@ -13,5 +13,8 @@ export type Game = {
   votes: number;
   /** Percent of players who liked it, or null while there are too few votes. */
   rating: number | null;
+  /** Size of the unpacked game, and how fast it opens for real players. Only on the game page. */
+  bytes?: number | null;
+  loadMs?: { phone: number | null; computer: number | null };
   studio: { slug: string; name: string };
 };

@@ -1,0 +1,25 @@
+{$SITE_HOST} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+{$STUDIO_HOST} {
+	encode zstd gzip
+	@review path /review /review/*
+	basic_auth @review {
+		{$REVIEW_USER} {$REVIEW_PASSWORD_HASH}
+	}
+	reverse_proxy studio:3000
+}
+
+# Uploads go straight here. Nothing else is needed from outside.
+{$API_HOST} {
+	@upload path /api/v1/uploads/* /healthz
+	handle @upload {
+		request_body {
+			max_size 101MB
+		}
+		reverse_proxy api:4100
+	}
+	respond 404
+}
