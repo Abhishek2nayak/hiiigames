@@ -1,0 +1,16 @@
+{
+  "name": "@hiii/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./host": "./src/host.ts"
+  },
+  "scripts": {
+    "build": "esbuild src/browser.ts --bundle --minify --format=iife --target=es2020 --outfile=dist/v1.js",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

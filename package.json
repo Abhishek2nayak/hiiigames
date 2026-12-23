@@ -1,0 +1,23 @@
+{
+  "name": "hiiigames",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "dev": "pnpm build:sdk && pnpm --parallel --filter @hiii/web --filter @hiii/game-edge dev",
+    "build:sdk": "pnpm --filter @hiii/sdk build",
+    "build": "pnpm build:sdk && pnpm --parallel --filter @hiii/web --filter @hiii/game-edge build",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hiii-game-edge",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "vars": { "SITE_ORIGIN": "https://hiiigames.com" },
+  "r2_buckets": [{ "binding": "GAMES", "bucket_name": "hiii-games-approved" }]
+  // Add the route once the separate games domain is bought:
+  // "routes": [{ "pattern": "*.GAMES-DOMAIN/*", "zone_name": "GAMES-DOMAIN" }]
+}

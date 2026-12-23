@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #17203a;
+  --color-muted: #55607d;
+  --color-page: #f2f4f8;
+  --color-line: #d8dde8;
+  --color-sun: #ffb800;
+  --font-display: var(--font-baloo);
+  --font-body: var(--font-mukta);
+}
+
+@layer base {
+  body { @apply bg-page font-body text-ink antialiased; }
+  h1, h2 { @apply font-display font-bold; text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-sun px-7 font-display text-lg font-bold text-ink;
+  &:hover { background: #ffc937; }
+  &:active { translate: 0 1px; }
+}

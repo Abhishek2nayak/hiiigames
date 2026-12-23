@@ -1,0 +1,14 @@
+{
+  "name": "@hiii/game-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/dev-server.ts",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.0.0",
+    "wrangler": "^4.0.0"
+  }
+}
