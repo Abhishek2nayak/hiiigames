@@ -19,10 +19,10 @@ Jo picture nahi hogi, uski jagah abhi wali drawing dikhti rahegi. Isliye ek ek k
 
 ### `hero.png`
 
-Home page, sabse badi picture. **Ise sabse pehle banao.**. Size: 1600 x 1280.
+Home page, sabse badi picture. **Ise sabse pehle banao.** Size: 1600 x 1280.
 
 ```text
-Three friendly toy characters shaped like the letter i: each has a smooth pill-shaped body, short round arms, tiny navy shoes, and a round ball floating just above the body as its dot. Left one is coral with big happy eyes, middle one is sunny yellow and slightly taller with navy sunglasses, right one is sky blue with a surprised open mouth. They celebrate with raised arms on a glossy winners' podium: yellow on the tall royal blue block, coral on the pink block, sky blue on the lime block. A blue game controller, a gold trophy, a yellow lightning bolt, a gold star and small colour cubes float around them. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+Three friendly toy characters shaped like the letter i: each has a smooth pill-shaped body, short round arms, tiny navy shoes, and a round ball floating just above the body as its dot. Left one is coral with big happy eyes, middle one is sunny yellow and slightly taller with navy sunglasses, right one is sky blue with a surprised open mouth. They celebrate with raised arms on a glossy winners' podium: yellow on the tall royal blue block, coral on the pink block, sky blue on the lime block. A blue game controller, a gold trophy, a yellow lightning bolt, a gold star and small colour cubes float around them. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `welcome.png`
@@ -30,7 +30,7 @@ Three friendly toy characters shaped like the letter i: each has a smooth pill-s
 Sign in aur sign up form ke upar. Studio ke liye iski ek copy `apps/studio/public/assets/welcome.png` mein bhi rakho. Size: 1200 x 700.
 
 ```text
-Three friendly toy characters shaped like the letter i: each has a smooth pill-shaped body, short round arms, tiny navy shoes, and a round ball floating just above the body as its dot. Left one is coral with big happy eyes, middle one is sunny yellow and slightly taller with navy sunglasses, right one is sky blue with a surprised open mouth. They stand close together facing the viewer and wave, seen from the shoes up. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+Three friendly toy characters shaped like the letter i: each has a smooth pill-shaped body, short round arms, tiny navy shoes, and a round ball floating just above the body as its dot. Left one is coral with big happy eyes, middle one is sunny yellow and slightly taller with navy sunglasses, right one is sky blue with a surprised open mouth. They stand close together facing the viewer and wave, seen from the shoes up. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `lost.png`
@@ -38,7 +38,7 @@ Three friendly toy characters shaped like the letter i: each has a smooth pill-s
 "Page not found". Size: 1200 x 800.
 
 ```text
-Three friendly toy characters shaped like the letter i: each has a smooth pill-shaped body, short round arms, tiny navy shoes, and a round ball floating just above the body as its dot. Left one is coral with big happy eyes, middle one is sunny yellow and slightly taller with navy sunglasses, right one is sky blue with a surprised open mouth. They look puzzled at a large folded paper map that they hold upside down. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+Three friendly toy characters shaped like the letter i: each has a smooth pill-shaped body, short round arms, tiny navy shoes, and a round ball floating just above the body as its dot. Left one is coral with big happy eyes, middle one is sunny yellow and slightly taller with navy sunglasses, right one is sky blue with a surprised open mouth. They look puzzled at a large folded paper map that they hold upside down. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `empty.png`
@@ -46,7 +46,7 @@ Three friendly toy characters shaped like the letter i: each has a smooth pill-s
 Jahan abhi koi game nahi hai. Size: 800 x 800.
 
 ```text
-An open sunny yellow gift box, empty inside, with two small colour balls bouncing out of it. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+An open sunny yellow gift box, empty inside, with two small colour balls bouncing out of it. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `developers.png`
@@ -54,7 +54,7 @@ An open sunny yellow gift box, empty inside, with two small colour balls bouncin
 Developer section. Size: 1200 x 1200.
 
 ```text
-An open sunny yellow delivery box with a large white upward arrow on its front. A coral ball, a sky blue cube and a small blue game controller jump out of the top. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+An open sunny yellow delivery box with a large white upward arrow on its front. A coral ball, a sky blue cube and a small blue game controller jump out of the top. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `trophy.png`
@@ -62,7 +62,7 @@ An open sunny yellow delivery box with a large white upward arrow on its front. 
 "Most played" heading ke paas. Size: 800 x 800.
 
 ```text
-A chunky gold trophy cup with two round handles, a white star on the front and a royal blue base. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A chunky gold trophy cup with two round handles, a white star on the front and a royal blue base. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `promise-ads.png`
@@ -70,7 +70,7 @@ A chunky gold trophy cup with two round handles, a white star on the front and a
 "No ad before you play". Size: 800 x 800.
 
 ```text
-A thick glossy lime green shield with a large white tick on it. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A thick glossy lime green shield with a large white tick on it. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `promise-saves.png`
@@ -78,7 +78,7 @@ A thick glossy lime green shield with a large white tick on it. Glossy 3D vinyl 
 "Your progress comes along". Size: 800 x 800.
 
 ```text
-A puffy white cloud with a sky blue upward arrow, and a small gold coin resting on top of the cloud. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A puffy white cloud with a sky blue upward arrow, and a small gold coin resting on top of the cloud. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `promise-speed.png`
@@ -86,7 +86,7 @@ A puffy white cloud with a sky blue upward arrow, and a small gold coin resting 
 "Know before you load". Size: 800 x 800.
 
 ```text
-A round coral stopwatch with a white dial, navy hands and a royal blue button on top. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A round coral stopwatch with a white dial, navy hands and a royal blue button on top. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ## Category icons
@@ -98,7 +98,7 @@ Aath icons ek hi set lagne chahiye. Ho sake to ek hi baithak mein banao.
 Action category. Size: 800 x 800.
 
 ```text
-A fat sunny yellow lightning bolt with rounded corners. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A fat sunny yellow lightning bolt with rounded corners. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `cat-arcade.png`
@@ -106,7 +106,7 @@ A fat sunny yellow lightning bolt with rounded corners. Glossy 3D vinyl toy rend
 Arcade category. Size: 800 x 800.
 
 ```text
-An arcade joystick with a coral ball on top, a white stick and a royal blue base with one lime button. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+An arcade joystick with a coral ball on top, a white stick and a royal blue base with one lime button. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `cat-puzzle.png`
@@ -114,7 +114,7 @@ An arcade joystick with a coral ball on top, a white stick and a royal blue base
 Puzzle category. Size: 800 x 800.
 
 ```text
-Three glossy cubes stacked in a small pyramid: pink on top, lime and sky blue below. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+Three glossy cubes stacked in a small pyramid: pink on top, lime and sky blue below. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `cat-word.png`
@@ -122,7 +122,7 @@ Three glossy cubes stacked in a small pyramid: pink on top, lime and sky blue be
 Word category. Size: 800 x 800.
 
 ```text
-A white keyboard key, tilted a little, with a plain coral pencil lying across it. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A white keyboard key, tilted a little, with a plain coral pencil lying across it. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `cat-sports.png`
@@ -130,7 +130,7 @@ A white keyboard key, tilted a little, with a plain coral pencil lying across it
 Sports category. Size: 800 x 800.
 
 ```text
-A white and navy football with a soft plastic shine. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A white and navy football with a soft plastic shine. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `cat-strategy.png`
@@ -138,7 +138,7 @@ A white and navy football with a soft plastic shine. Glossy 3D vinyl toy render,
 Strategy category. Size: 800 x 800.
 
 ```text
-A royal blue pawn from a board game with a sunny yellow ring around its neck. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A royal blue pawn from a board game with a sunny yellow ring around its neck. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `cat-racing.png`
@@ -146,7 +146,7 @@ A royal blue pawn from a board game with a sunny yellow ring around its neck. Gl
 Racing category. Size: 800 x 800.
 
 ```text
-A small round coral toy race car with sky blue windows and big navy wheels, seen from the front left. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A small round coral toy race car with sky blue windows and big navy wheels, seen from the front left. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ### `cat-casual.png`
@@ -154,7 +154,7 @@ A small round coral toy race car with sky blue windows and big navy wheels, seen
 Casual category. Size: 800 x 800.
 
 ```text
-A shiny pink balloon with a short curly string. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Single subject, centred, fully in frame with a small margin, on a fully transparent background.
+A shiny pink balloon with a short curly string. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light, a faint contact shadow. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
 ```
 
 ## Share picture
