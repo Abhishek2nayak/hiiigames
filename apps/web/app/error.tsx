@@ -1,11 +1,11 @@
 "use client";
 
-export default function ErrorPage({ reset }: { reset: () => void }) {
+export default function ErrorPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-24 text-center">
       <h1 className="text-3xl">This page did not load</h1>
       <p className="mt-2 text-soft">Something went wrong on our side. Try again in a moment.</p>
-      <button type="button" className="btn btn-primary mt-6" onClick={reset}>Try again</button>
+      <button type="button" className="btn btn-primary mt-6" onClick={() => location.reload()}>Try again</button>
     </div>
   );
 }

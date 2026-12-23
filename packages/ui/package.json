@@ -13,7 +13,8 @@
   "dependencies": {
     "@hiii/sdk": "workspace:*",
     "lucide-react": "^1.90.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "tailwindcss": "4.3.5"
   },
   "peerDependencies": {
     "next": "*",

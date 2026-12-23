@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const dev = process.env.NODE_ENV === "development";
 
 /** Settings shared by the player site and the Studio. */
-export function siteConfig({ games, connect = [] }: { games: string; connect?: string[] }): NextConfig {
+export function siteConfig({ origin, games, connect = [] }: { origin: string; games: string; connect?: string[] }): NextConfig {
   const csp = [
     "default-src 'self'",
     // Next.js puts inline scripts in its pages.
@@ -21,6 +21,8 @@ export function siteConfig({ games, connect = [] }: { games: string; connect?: s
   return {
     poweredByHeader: false,
     transpilePackages: ["@hiii/sdk", "@hiii/ui"],
+    // Next.js, the games and sign-in all expect the name "localhost". On the bare number, buttons silently do nothing.
+    redirects: async () => (dev ? [{ source: "/:path*", has: [{ type: "host", value: "127.0.0.1" }], destination: `${origin}/:path*`, permanent: false }] : []),
     // Each site has its own /api, so sign-in cookies belong to that site alone.
     rewrites: async () => [{ source: "/api/:path*", destination: `${process.env.API_URL ?? "http://localhost:4100"}/api/:path*` }],
     headers: async () => [{
