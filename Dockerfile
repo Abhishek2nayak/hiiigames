@@ -13,10 +13,14 @@ FROM packages AS source
 COPY . .
 RUN pnpm install --offline --frozen-lockfile && pnpm build:sdk
 
-FROM packages AS api
+# Built aside, so the images below carry only what runs and not the download cache.
+FROM packages AS api-files
 COPY . .
 RUN pnpm install --offline --frozen-lockfile --prod --filter "@hiii/api..."
 COPY --from=source /app/packages/sdk/dist packages/sdk/dist
+
+FROM base AS api
+COPY --from=api-files /app /app
 RUN mkdir .data && chown node .data
 ENV NODE_ENV=production PORT=4100
 USER node
@@ -29,9 +33,12 @@ FROM source AS sites
 ARG SITE_ORIGIN STUDIO_ORIGIN API_ORIGIN API_URL GAMES_ORIGIN_TEMPLATE CONTACT_EMAIL
 RUN pnpm --parallel --filter @hiii/web --filter @hiii/studio build
 
-FROM packages AS site
+FROM packages AS site-files
 COPY . .
 RUN pnpm install --offline --frozen-lockfile --prod --filter "@hiii/web..." --filter "@hiii/studio..."
+
+FROM base AS site
+COPY --from=site-files /app /app
 ENV NODE_ENV=production PORT=3000
 EXPOSE 3000
 HEALTHCHECK --start-period=30s CMD node -e "fetch('http://127.0.0.1:3000/icon.svg').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"

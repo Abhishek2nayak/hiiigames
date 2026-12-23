@@ -1,0 +1,7 @@
+# Only for smoke.sh: a storage server that stands in for R2.
+services:
+  bucket:
+    image: versity/versitygw
+    environment: { ROOT_ACCESS_KEY: testkey, ROOT_SECRET_KEY: testsecret123 }
+    entrypoint: ["sh", "-c", "mkdir -p /data/hiii && exec versitygw --port :9000 posix /data"]
+  api: { depends_on: { bucket: { condition: service_started } } }
