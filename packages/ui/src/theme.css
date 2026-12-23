@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@source "./";
+
+@theme inline {
+  --color-page: #0f131c;
+  --color-card: #171c28;
+  --color-raised: #222939;
+  --color-line: rgb(238 240 245 / 0.1);
+  --color-ink: #17203a;
+  --color-text: #eef0f5;
+  --color-soft: #adb4c5;
+  --color-muted: #8790a5;
+  --color-sun: #ffb800;
+  --color-good: #4cc38a;
+  --color-bad: #ff7a70;
+  --font-display: var(--font-baloo), system-ui, sans-serif;
+  --font-sans: var(--font-mukta), system-ui, sans-serif;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { color-scheme: dark; scroll-padding-top: 80px; }
+  body { @apply bg-page font-sans text-[15px] leading-[22px] text-text antialiased; }
+  h1, h2, h3 { @apply font-display font-semibold; text-wrap: balance; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  :focus-visible { outline: 2px solid var(--color-sun); outline-offset: 2px; }
+  ::selection { background: var(--color-sun); color: var(--color-ink); }
+}
+
+@utility btn {
+  @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-control bg-raised px-4 font-medium text-text transition-colors duration-150;
+  &:not(:disabled):hover { background: #2c3549; }
+  &:not(:disabled):active { transform: scale(0.98); }
+}
+@utility btn-primary {
+  @apply bg-sun text-ink;
+  &:not(:disabled):hover { background: #ffc83d; }
+}
+@utility btn-large { @apply h-12 px-5 text-base; }
+@utility field {
+  @apply w-full rounded-control border border-line bg-raised px-3 py-2 text-text;
+  &::placeholder { color: var(--color-muted); }
+}
+@utility panel { @apply rounded-card border border-line bg-card p-5; }
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}

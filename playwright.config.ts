@@ -1,11 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
+import { API, env, GAMES_PORT, SITE } from "./e2e/env.ts";
 
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
+  workers: 4,
   forbidOnly: !!process.env.CI,
-  timeout: 20_000,
-  use: { baseURL: "http://localhost:3000", channel: "chrome", trace: "retain-on-failure" },
+  timeout: 30_000,
+  use: { baseURL: SITE, channel: "chrome", trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
     {
@@ -16,15 +18,12 @@ export default defineConfig({
       use: { ...devices["Pixel 7"], deviceScaleFactor: 1, channel: "chrome" },
     },
   ],
-  // Tests always start their own servers: the games server needs the hostile fixture.
+  // Tests always start their own servers, with an empty database of their own.
   webServer: [
-    { command: "pnpm --filter @hiii/web start", url: "http://localhost:3000", timeout: 20_000 },
-    {
-      command: "node apps/game-edge/src/dev-server.ts",
-      // A port, not a URL: Node on Windows cannot resolve names like teen-dot.localhost.
-      port: 4000,
-      timeout: 15_000,
-      env: { HIII_E2E: "1" },
-    },
+    { command: "node e2e/start-api.ts", url: `${API}/healthz`, timeout: 60_000, env: { ...env, PORT: "4300" } },
+    // A port, not a URL: Node on Windows cannot resolve names like teen-dot.localhost.
+    { command: "node apps/game-edge/src/dev-server.ts", port: GAMES_PORT, timeout: 15_000, env },
+    { command: "pnpm --filter @hiii/web exec next start -p 3200", port: 3200, timeout: 20_000, env },
+    { command: "pnpm --filter @hiii/studio exec next start -p 3201", port: 3201, timeout: 20_000, env },
   ],
 });

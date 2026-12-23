@@ -1,30 +1,34 @@
-/** Local stand-in for the Worker: same handler, files read from this repository. */
+/** Local stand-in for the Worker: same handler, files read from the local storage folder. */
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
-import { handleRequest, type GameStore, type Release } from "./handler.ts";
+import { handleRequest, type GameStore } from "./handler.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
+const storage = path.resolve(root, process.env.DATA_DIR ?? ".data", "storage");
 const port = Number(process.env.GAMES_PORT ?? 4000);
-const siteOrigin = process.env.SITE_ORIGIN ?? "http://localhost:3000";
-
-const folders: Record<string, string> = { "teen-dot": "games/teen-dot/public" };
+const siteOrigins = process.env.SITE_ORIGINS ?? "http://localhost:3000 http://localhost:3001";
 // The attack fixture is only ever available to the end-to-end tests.
-if (process.env.HIII_E2E) folders["hostile-game"] = "e2e/fixtures/hostile-game";
+const hostile = process.env.HIII_E2E ? path.join(root, "e2e/fixtures") : null;
 
-async function read(file: string) {
+const read = async (file: string) => {
   try {
     return new Uint8Array(await readFile(file));
   } catch {
     return null;
   }
-}
+};
 
 const store: GameStore = {
-  async getRelease(gameId): Promise<Release | null> {
-    return Object.hasOwn(folders, gameId) ? { version: "dev", status: "live" } : null;
+  async getRelease(gameId) {
+    if (hostile && gameId === "hostile-game") return { version: "test", status: "live" };
+    const file = await read(path.join(storage, "live", `${gameId}.json`));
+    return file ? JSON.parse(new TextDecoder().decode(file)) : null;
   },
-  getFile: (gameId, _version, file) => read(path.join(root, folders[gameId]!, file)),
+  getFile: (gameId, version, file) =>
+    hostile && gameId === "hostile-game"
+      ? read(path.join(hostile, gameId, file))
+      : read(path.join(storage, "games", gameId, version, file)),
   getSdk: () => read(path.join(root, "packages/sdk/dist/v1.js")),
 };
 
@@ -36,14 +40,11 @@ createServer(async (req, res) => {
         typeof v === "string" ? [[k, v] as [string, string]] : [],
       ),
     });
-    const response = await handleRequest(request, store, siteOrigin);
-    const headers = Object.fromEntries(response.headers);
-    // Local files change while developing.
-    headers["cache-control"] = "no-store";
-    res.writeHead(response.status, headers);
+    const response = await handleRequest(request, store, siteOrigins);
+    res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(new Uint8Array(await response.arrayBuffer()));
   } catch (error) {
     console.error(error);
     res.writeHead(500).end();
   }
-}).listen(port, () => console.log(`Games: http://teen-dot.localhost:${port}`));
+}).listen(port, () => console.log(`Games: http://<game>.localhost:${port}`));

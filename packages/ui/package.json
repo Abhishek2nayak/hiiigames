@@ -1,0 +1,28 @@
+{
+  "name": "@hiii/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./theme.css": "./src/theme.css",
+    "./client": "./src/client.ts",
+    "./*": "./src/*.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hiii/sdk": "workspace:*",
+    "lucide-react": "^1.90.0",
+    "qrcode": "^1.5.4"
+  },
+  "peerDependencies": {
+    "next": "*",
+    "react": "*"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "next": "16.5.3",
+    "react": "19.3.1"
+  }
+}

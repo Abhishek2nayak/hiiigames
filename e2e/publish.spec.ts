@@ -1,0 +1,148 @@
+import { readdir, readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { cover, totp, zip } from "../apps/api/test/helpers.ts";
+import { ADMIN, gameUrl, PASSWORD, SITE, STUDIO } from "./env.ts";
+
+/** Set SHOTS to a folder to get pictures of the Studio. */
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+};
+async function signUp(page: Page, origin: string, email: string) {
+  await page.goto(`${origin}/signin?new`);
+  await page.getByLabel("Name").fill("Ravi");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Year of birth").fill("1995");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  const file = (await readdir(".data-e2e/outbox")).find((f) => f.endsWith(`-${email}.txt`))!;
+  await page.goto((await readFile(`.data-e2e/outbox/${file}`, "utf8")).match(/http\S+/)![0]);
+  await signIn(page, origin, email);
+}
+async function signIn(page: Page, origin: string, email: string) {
+  await page.goto(`${origin}/signin`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(`${origin}/`);
+}
+async function turnOnTwoStep(page: Page) {
+  await page.goto(`${STUDIO}/account`);
+  await page.getByLabel("Your password").first().fill(PASSWORD);
+  await page.getByRole("button", { name: "Set up" }).click();
+  const secret = (await page.getByText(/^[A-Z2-7]{16,}=*$/).textContent())!;
+  await page.getByLabel("Code from the app").fill(totp(secret));
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByText("You enter a code from your authenticator app")).toBeVisible();
+}
+
+test("a developer uploads a game, a reviewer approves it, and players can play it", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const developer = await (await browser.newContext()).newPage();
+  await signUp(developer, STUDIO, "ravi@example.com");
+  await developer.getByLabel("Studio name").fill("Ravi Games");
+  await developer.getByRole("checkbox").check();
+  await developer.getByRole("button", { name: "Create studio" }).click();
+  await turnOnTwoStep(developer);
+
+  await developer.getByRole("link", { name: "New game" }).click();
+  await developer.getByLabel("Title").fill("Mango Drop");
+  await developer.getByLabel("One line about it").fill("Catch the falling mangoes");
+  await developer.getByLabel("Description").fill("Move the basket and catch every mango before it lands.");
+  await developer.getByLabel("Input 1", { exact: true }).fill("Drag");
+  await developer.getByLabel("What input 1 does").fill("Move the basket");
+  await developer.getByRole("button", { name: "Create game" }).click();
+
+  // A ZIP that breaks the rules is refused, with a reason.
+  const send = async (files: Record<string, string>) => {
+    await developer.getByLabel("Game ZIP").setInputFiles({ name: "game.zip", mimeType: "application/zip", buffer: zip(files) });
+    await developer.getByRole("button", { name: "Upload", exact: true }).click();
+  };
+  await send({ "readme.txt": "no game here" });
+  await expect(developer.getByText("Check failed")).toBeVisible();
+
+  await send({ "index.html": '<!doctype html><script src="/_hiii/sdk/v1.js"></script><h1>Mangoes</h1><script src="game.js"></script>', "game.js": "Hiii.init();" });
+  await expect(developer.getByText("Ready to submit")).toBeVisible();
+  await developer.getByRole("button", { name: "Play preview" }).click();
+  await developer.getByRole("button", { name: "Play Mango Drop" }).click();
+  await expect(developer.frameLocator("iframe").getByRole("heading", { name: "Mangoes" })).toBeVisible();
+  await developer.getByRole("button", { name: "Close" }).click();
+  await expect(developer.locator("iframe")).toHaveCount(0);
+
+  await expect(developer.getByRole("button", { name: "Send for review" })).toBeDisabled();
+  await developer.getByRole("tab", { name: "Store page" }).click();
+  await developer.locator('input[type="file"]').setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: await cover() });
+  await expect(developer.getByText("Replace cover")).toBeVisible();
+  await shot(developer, "studio-details");
+  await developer.getByRole("tab", { name: "Versions" }).click();
+  await shot(developer, "studio-versions");
+  await developer.getByRole("button", { name: "Send for review" }).click();
+  await expect(developer.getByText("In review")).toBeVisible();
+
+  // Not public yet, and a developer cannot open the review page.
+  expect((await developer.request.get(`${SITE}/game/mango-drop`)).status()).toBe(404);
+  await developer.goto(`${STUDIO}/review`);
+  await expect(developer.getByText("This page is only for reviewers.")).toBeVisible();
+
+  const reviewer = await (await browser.newContext()).newPage();
+  await signIn(reviewer, STUDIO, ADMIN);
+  await turnOnTwoStep(reviewer);
+  await reviewer.getByRole("link", { name: "Review" }).click();
+  await expect(reviewer.getByText("Waiting for review: 1")).toBeVisible();
+  await shot(reviewer, "studio-review");
+  await reviewer.getByRole("button", { name: "Approve" }).click();
+  await expect(reviewer.getByText("Nothing is waiting.")).toBeVisible();
+
+  const player = await (await browser.newContext()).newPage();
+  await signUp(player, SITE, "player@example.com");
+  // The catalogue is shared between players for up to 30 seconds.
+  await expect.poll(async () => (await player.goto(`${SITE}/game/mango-drop`))?.status(), { timeout: 40_000 }).toBe(200);
+  await player.getByRole("button", { name: "Favourite" }).click();
+  await expect(player.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "true");
+  await player.getByRole("button", { name: "Play Mango Drop" }).click();
+  await expect(player.frameLocator("iframe").getByRole("heading", { name: "Mangoes" })).toBeVisible();
+  await player.getByRole("button", { name: "Report a problem" }).click();
+  await player.getByRole("button", { name: "Send report" }).click();
+  await expect(player.getByRole("heading", { name: "Report sent" })).toBeVisible();
+  await player.goto(`${SITE}/library`);
+  await expect(player.getByRole("link", { name: /Mango Drop/ })).toHaveCount(2);
+
+  // The play is in the developer's numbers.
+  await developer.goto(STUDIO);
+  await shot(developer, "studio-games");
+  await developer.getByRole("link", { name: /Mango Drop/ }).click();
+  await developer.getByRole("tab", { name: "Numbers" }).click();
+  await expect(developer.getByText("Plays per day, last 28 days")).toBeVisible();
+  await shot(developer, "studio-numbers");
+  await developer.setViewportSize({ width: 390, height: 800 });
+  await developer.getByRole("tab", { name: "Versions" }).click();
+  await shot(developer, "studio-mobile");
+  expect(await developer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  // Switched off by an admin: gone at once from the games domain.
+  await reviewer.reload();
+  await expect(reviewer.getByText("Open reports: 1")).toBeVisible();
+  reviewer.on("dialog", (dialog) => dialog.accept());
+  await reviewer.getByRole("listitem").filter({ hasText: "Mango Drop" }).getByRole("button", { name: "Suspend" }).click();
+  await expect(reviewer.getByText("Suspended")).toBeVisible();
+  const page = await player.context().newPage();
+  expect((await page.goto(`${gameUrl("mango-drop")}/`))?.status()).not.toBe(200);
+});
+
+test("saves follow a signed-in player to another device", async ({ browser }) => {
+  const laptop = await (await browser.newContext()).newPage();
+  await signUp(laptop, SITE, "saver@example.com");
+  const open = async (page: Page) => {
+    await page.goto(`${SITE}/game/teen-dot`);
+    await page.getByRole("button", { name: "Play Teen Dot" }).click();
+    await expect(page.getByText("Loading Teen Dot")).toBeHidden();
+    return page.frames().find((f) => f.url().includes("teen-dot."))!;
+  };
+  const stored = laptop.waitForResponse((r) => r.url().endsWith("/save") && r.ok());
+  await (await open(laptop)).evaluate(() => (window as any).Hiii.storage.set("level", 7));
+  await stored;
+
+  const phone = await (await browser.newContext()).newPage();
+  await signIn(phone, SITE, "saver@example.com");
+  expect(await (await open(phone)).evaluate(() => (window as any).Hiii.storage.get("level"))).toBe(7);
+});

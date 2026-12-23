@@ -1,6 +1,6 @@
 import { handleRequest, type GameStore, type Release } from "./handler.ts";
 
-type Env = { GAMES: R2Bucket; SITE_ORIGIN: string };
+type Env = { GAMES: R2Bucket; SITE_ORIGINS: string };
 
 /** Upper bound on how long a suspended game can still be served by one Worker instance. */
 const RELEASE_TTL_MS = 30_000;
@@ -27,5 +27,5 @@ function r2Store(bucket: R2Bucket): GameStore {
 
 export default {
   fetch: (request: Request, env: Env) =>
-    handleRequest(request, r2Store(env.GAMES), env.SITE_ORIGIN),
+    handleRequest(request, r2Store(env.GAMES), env.SITE_ORIGINS),
 };

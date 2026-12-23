@@ -1,0 +1,27 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  display: flex; flex-direction: column; align-items: center; gap: 1.6vh; padding: 12px;
+  background: #1c2547; color: #fff; font-family: ui-rounded, "Baloo 2", "Segoe UI", system-ui, sans-serif;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+header { display: flex; align-items: baseline; gap: 12px; }
+h1 { font-size: 24px; font-weight: 600; }
+#mode, #message { font-size: 15px; color: #c5cdea; }
+#grid { flex: 1; min-height: 0; aspect-ratio: 5 / 6; max-width: 100%; display: grid; grid-template: repeat(6, 1fr) / repeat(5, 1fr); gap: 5px; }
+.cell { display: grid; place-items: center; border-radius: 8px; background: #2a3563; font-size: min(5.2vh, 32px); font-weight: 600; text-transform: uppercase; min-height: 0; }
+.cell.typed { background: #3a4780; }
+[data-state="hit"] { background: #1fa887 !important; }
+[data-state="near"] { background: #ffb800 !important; color: #17203a; }
+[data-state="miss"] { background: #11172e !important; color: #97a1c6; }
+/* Shapes as well as colors, for players who cannot tell the colors apart. */
+.cell[data-state="hit"] { border-bottom: 4px solid #fff; }
+.cell[data-state="near"] { border-bottom: 4px dotted #17203a; }
+#keyboard { width: min(100%, 520px); display: grid; gap: 6px; }
+#keyboard div { display: flex; gap: 5px; justify-content: center; }
+button { font: inherit; border: 0; color: #fff; cursor: pointer; }
+#keyboard button { flex: 1; max-width: 48px; height: min(7.4vh, 48px); border-radius: 8px; background: #435193; font-size: 16px; font-weight: 600; text-transform: uppercase; padding: 0; }
+#keyboard button.wide { flex: 1.7; max-width: 80px; font-size: 13px; text-transform: none; }
+#again { height: 44px; padding: 0 20px; border-radius: 12px; background: #ffb800; color: #17203a; font-weight: 600; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+[hidden] { display: none; }

@@ -1,0 +1,26 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  display: flex; flex-direction: column;
+  background: var(--back, #17203a); color: #fff;
+  font-family: ui-rounded, "Baloo 2", "Segoe UI", system-ui, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+header { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 16px; flex: none; }
+#score { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#info { flex: 1; font-size: 15px; opacity: 0.85; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+#sound { background: rgb(255 255 255 / 0.12); border-radius: 8px; height: 32px; padding: 0 12px; font-size: 14px; }
+canvas { flex: 1; width: 100%; min-height: 0; display: block; }
+#panel {
+  position: fixed; inset: 48px 0 0; display: grid; place-items: center; padding: 16px; text-align: center;
+  background: rgb(12 16 30 / 0.76);
+}
+#panel[hidden] { display: none; }
+h1 { font-size: clamp(32px, 9vh, 56px); font-weight: 600; line-height: 1.05; }
+#text { margin: 8px auto 0; max-width: 30ch; font-size: 17px; line-height: 1.4; }
+#action { margin-top: 20px; height: 48px; padding: 0 28px; border-radius: 12px; background: #ffb800; color: #17203a; font-size: 18px; font-weight: 600; }
+#action:active { transform: scale(0.98); }
+#keys { margin-top: 12px; font-size: 14px; opacity: 0.8; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (hover: none) { #keys { display: none; } }

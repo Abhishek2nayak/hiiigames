@@ -5,9 +5,11 @@ import {
   type AdResult,
   type GameMessage,
   type HostMessage,
+  type SaveData,
+  type Welcome,
 } from "./protocol.ts";
 
-const HANDSHAKE_TIMEOUT_MS = 2000;
+const HANDSHAKE_TIMEOUT_MS = 5000;
 const AD_TIMEOUT_MS = 120_000;
 const NO_AD: AdResult = { shown: false, rewarded: false };
 const STORAGE_PREFIX = "hiii:";
@@ -15,6 +17,7 @@ const STORAGE_PREFIX = "hiii:";
 let port: MessagePort | null = null;
 let ready: Promise<{ connected: boolean }> | null = null;
 let nextAdId = 1;
+let cloud = false;
 const pendingAds = new Map<number, (result: AdResult) => void>();
 
 function init(): Promise<{ connected: boolean }> {
@@ -31,14 +34,17 @@ function init(): Promise<{ connected: boolean }> {
       resolve({ connected });
     }
 
-    function onWelcome(event: MessageEvent) {
-      if (event.source !== window.parent || event.data !== WELCOME) return;
+    function onWelcome(event: MessageEvent<Partial<Welcome> | null>) {
+      if (event.source !== window.parent || event.data?.type !== WELCOME) return;
       port = event.ports[0] ?? null;
       if (!port) return;
       port.onmessage = ({ data }: MessageEvent<HostMessage>) => {
         if (data.type !== "adResult") return;
         pendingAds.get(data.id)?.({ shown: data.shown, rewarded: data.rewarded });
       };
+      cloud = event.data.cloud === true;
+      if (cloud && event.data.data) replaceLocal(event.data.data);
+      else if (cloud) syncToCloud(); // First sign-in: keep what was played as a guest.
       finish(true);
     }
 
@@ -68,6 +74,34 @@ function requestAd(kind: AdKind): Promise<AdResult> {
   });
 }
 
+function readLocal(): SaveData {
+  const data: SaveData = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)!;
+    if (key.startsWith(STORAGE_PREFIX)) data[key.slice(STORAGE_PREFIX.length)] = JSON.parse(localStorage.getItem(key)!);
+  }
+  return data;
+}
+
+/** The account's save wins over whatever another player left on this device. */
+function replaceLocal(data: SaveData) {
+  try {
+    for (const key of Object.keys(readLocal())) if (!(key in data)) localStorage.removeItem(STORAGE_PREFIX + key);
+    for (const [key, value] of Object.entries(data)) localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+  } catch {
+    // Storage is unavailable: the game still runs, without saves.
+  }
+}
+
+function syncToCloud() {
+  try {
+    const data = readLocal();
+    if (Object.keys(data).length) send({ type: "save", data });
+  } catch {
+    // Same as above.
+  }
+}
+
 const storage = {
   async get(key: string): Promise<unknown> {
     try {
@@ -81,6 +115,7 @@ const storage = {
   async set(key: string, value: unknown): Promise<boolean> {
     try {
       localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+      if (cloud) syncToCloud();
       return true;
     } catch {
       return false;

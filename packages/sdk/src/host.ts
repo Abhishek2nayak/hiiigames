@@ -6,9 +6,11 @@ import {
   type AdResult,
   type GameMessage,
   type HostMessage,
+  type SaveData,
+  type Welcome,
 } from "./protocol.ts";
 
-export type GameEvent = Exclude<GameMessage, { type: "ad" }>["type"];
+export type GameEvent = Exclude<GameMessage, { type: "ad" | "save" }>["type"];
 
 const MAX_MESSAGES_PER_SECOND = 50;
 
@@ -22,11 +24,13 @@ export function connectGame(options: {
   gameOrigin: string;
   onEvent: (event: GameEvent) => void;
   showAd: (kind: AdKind) => Promise<AdResult>;
+  /** Cloud saves of a signed-in player. Leave out for guests. */
+  saves?: { load: () => Promise<SaveData | null>; store: (data: SaveData) => void } | undefined;
 }): () => void {
-  const { iframe, gameOrigin, onEvent, showAd } = options;
+  const { iframe, gameOrigin, onEvent, showAd, saves } = options;
   let port: MessagePort | null = null;
 
-  function onHello(event: MessageEvent) {
+  async function onHello(event: MessageEvent) {
     if (event.source !== iframe.contentWindow) return;
     if (event.origin !== gameOrigin) return;
     if (event.data !== HELLO) return;
@@ -34,11 +38,19 @@ export function connectGame(options: {
     port?.close();
     const channel = new MessageChannel();
     port = channel.port1;
-    listen(channel.port1);
-    iframe.contentWindow?.postMessage(WELCOME, gameOrigin, [channel.port2]);
+    let welcome: Welcome = { type: WELCOME, cloud: false, data: null };
+    if (saves) {
+      try {
+        welcome = { type: WELCOME, cloud: true, data: await saves.load() };
+      } catch {
+        // Loading failed: play with local saves only, so older data never replaces the cloud save.
+      }
+    }
+    listen(channel.port1, welcome.cloud);
+    iframe.contentWindow?.postMessage(welcome, gameOrigin, [channel.port2]);
   }
 
-  function listen(current: MessagePort) {
+  function listen(current: MessagePort, cloud: boolean) {
     let windowStart = 0;
     let count = 0;
     let adOpen = false;
@@ -53,6 +65,7 @@ export function connectGame(options: {
 
       const message = parseGameMessage(data);
       if (!message) return;
+      if (message.type === "save") return cloud ? saves?.store(message.data) : undefined;
       if (message.type !== "ad") return onEvent(message.type);
 
       let result: AdResult = { shown: false, rewarded: false };

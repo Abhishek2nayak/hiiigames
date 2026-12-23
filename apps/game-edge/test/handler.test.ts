@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { cleanPath, handleRequest, type GameStore, type Release } from "../src/handler.ts";
+import { handleRequest, type GameStore, type Release } from "../src/handler.ts";
+import { cleanPath } from "../src/paths.ts";
 
 const SITE = "https://hiiigames.com";
 

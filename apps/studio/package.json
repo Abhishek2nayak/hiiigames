@@ -1,0 +1,25 @@
+{
+  "name": "@hiii/studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "typecheck": "next typegen && tsc -p ."
+  },
+  "dependencies": {
+    "@hiii/sdk": "workspace:*",
+    "@hiii/ui": "workspace:*",
+    "lucide-react": "^1.90.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "4.3.5"
+  }
+}

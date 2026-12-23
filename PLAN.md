@@ -2,6 +2,20 @@
 
 _Version 1, 23 December 2026_
 
+## 0. Abhi kya bana hua hai (23 December 2026)
+
+Phase 0, 1, aur Phase 2 aur 3 ka bada hissa code mein hai aur local par chalta hai. Kuch cheezein plan se alag bani:
+
+| Plan mein | Abhi |
+|---|---|
+| Redis + BullMQ | Upload check API ke andar hi chalta hai. Ek se zyada API server lagane se pehle badalna hai |
+| Alag `admin/` app | Studio ke andar Review page. Public Studio mein `ADMIN_ENABLED` band rakhna hai |
+| Admin ke liye passkey | Authenticator app ka code |
+| Studio mein team members | Ek studio, ek owner |
+| Files R2 mein | Abhi API ki disk par. R2 wala hissa baaki hai |
+| Upload par malware scan aur automatic browser test | Abhi ZIP rules, code pattern check, insaan ka review aur isolation |
+| Ads aur payouts | Nahi bane. SDK ke ad calls "koi ad nahi" jawab dete hain |
+
 ## 1. Hum kya bana rahe hain
 
 Ek web gaming platform jahan player bina download aur bina login ke turant game khele, aur developer apna game upload karke usse kamaye. CrazyGames aur Poki sirf reference hain. Design, brand, code aur launch games hamare apne honge.

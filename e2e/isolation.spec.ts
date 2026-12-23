@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
+import { gameUrl, SITE } from "./env.ts";
 
 /** Runs the hostile fixture inside the real player, with the real sandbox attributes. */
 async function openHostileGame(page: Page) {
@@ -10,9 +11,9 @@ async function openHostileGame(page: Page) {
   });
   await page.getByRole("button", { name: "Play Teen Dot" }).click();
   await expect(page.frameLocator("iframe").getByText("Tap to start")).toBeVisible();
-  await page.locator("iframe").evaluate((iframe: HTMLIFrameElement) => {
-    iframe.src = "http://hostile-game.localhost:4000/";
-  });
+  await page.locator("iframe").evaluate((iframe: HTMLIFrameElement, url) => {
+    iframe.src = url;
+  }, `${gameUrl("hostile-game")}/`);
   await expect
     .poll(() => page.frames().find((f) => f.url().includes("hostile-game"))?.url())
     .toContain("/index.html");
@@ -35,7 +36,7 @@ test("a hostile game cannot reach the player site or the outside world", async (
     await game.waitForFunction(() => "report" in window);
     const report = await game.evaluate(() => (window as any).report);
 
-    expect(report.origin).toBe("http://hostile-game.localhost:4000");
+    expect(report.origin).toBe(gameUrl("hostile-game"));
     expect(Object.keys(report.results)).toHaveLength(11);
     for (const [attack, result] of Object.entries(report.results)) {
       expect.soft(result, attack).not.toBe(true);
@@ -49,7 +50,7 @@ test("a hostile game cannot reach the player site or the outside world", async (
     await page.waitForTimeout(1000);
 
     expect(canaryHits).toEqual(["/check"]);
-    expect(page.url()).toBe("http://localhost:3000/game/teen-dot");
+    expect(page.url()).toBe(`${SITE}/game/teen-dot`);
     expect(context.pages()).toHaveLength(1);
   } finally {
     canary.close();
@@ -60,7 +61,7 @@ test("other websites cannot embed our games", async ({ page }) => {
   // A real local server: Chrome blocks faked public sites earlier, for an unrelated reason.
   const thief = createServer((_req, res) => {
     res.writeHead(200, { "Content-Type": "text/html" });
-    res.end('<iframe src="http://teen-dot.localhost:4000/"></iframe>');
+    res.end(`<iframe src="${gameUrl("teen-dot")}/"></iframe>`);
   }).listen(4998, "127.0.0.1");
   try {
     const blocked = page.waitForEvent("console", (m) => m.text().includes("frame-ancestors"));

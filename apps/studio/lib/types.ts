@@ -1,0 +1,21 @@
+export type Details = {
+  title: string; tagline: string; description: string; category: string; mobile: boolean;
+  controls: { input: string; action: string }[]; cover: string | null;
+};
+export type Finding = { level: "error" | "warning"; message: string };
+export type GameStatus = "draft" | "live" | "unpublished" | "suspended";
+export type VersionStatus = "uploading" | "processing" | "failed" | "ready" | "in_review" | "changes_requested" | "rejected" | "approved";
+export type Version = {
+  id: string; number: number; status: VersionStatus; notes: string; bytes: number; fileCount: number;
+  findings: Finding[]; createdAt: string; previewOrigin: string | null; review: string | null;
+};
+export type StudioGame = {
+  id: string; slug: string; status: GameStatus; draft: Details; liveVersionId: string | null; pendingEdits: boolean; plays: number; versions: Version[];
+};
+export type Overview = {
+  studio: { name: string; slug: string } | null;
+  games: { id: string; slug: string; status: GameStatus; title: string; cover: string | null; plays: number; latest: { status: VersionStatus; number: number } | null }[];
+};
+export type Stats = { total: { plays: number; loaded: number; mobile: number; medianSeconds: number | null }; days: { date: string; plays: number }[] };
+
+export const CATEGORIES = ["action", "arcade", "puzzle", "word", "sports", "strategy", "racing", "casual"];

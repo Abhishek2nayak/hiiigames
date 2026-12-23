@@ -1,0 +1,100 @@
+"use client";
+
+import { api } from "@hiii/ui/client";
+import { Problem } from "@hiii/ui/form";
+import { useAction, useApi } from "@hiii/ui/hooks";
+import type { ReactNode } from "react";
+import { number, size, time } from "@/lib/format";
+import type { Details, Finding, GameStatus } from "@/lib/types";
+import { Findings } from "./findings";
+import { Preview } from "./preview";
+import { Status } from "./status";
+import { Thumb } from "./thumb";
+
+type Data = {
+  queue: { id: string; number: number; notes: string; submittedAt: string; findings: Finding[]; bytes: number; fileCount: number; details: Details; slug: string; studio: string; isUpdate: boolean; previewOrigin: string }[];
+  reports: { id: string; reason: string; details: string; createdAt: string; gameId: string; slug: string }[];
+  games: { id: string; slug: string; title: string; status: GameStatus; featured: boolean; plays: number; studio: string }[];
+  log: { id: string; action: string; target: string; createdAt: string; actor: string | null }[];
+};
+const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="mt-10"><h2 className="mb-3 text-lg">{title}</h2>{children}</section>;
+
+export function ReviewDesk() {
+  const { data, error, reload } = useApi<Data>("/v1/admin/overview");
+  const { busy, error: failed, run } = useAction();
+  if (error) return <Problem>{error.status === 404 ? "This page is only for reviewers." : error.message}</Problem>;
+  if (!data) return null;
+  const post = (path: string, body: unknown = {}) => run(async () => { await api(`/v1/admin/${path}`, { body }); await reload(); });
+
+  return (
+    <>
+      <h1 className="text-2xl leading-8">Review</h1>
+      <div className="mt-4 empty:hidden"><Problem>{failed?.message}</Problem></div>
+      <Section title={`Waiting for review: ${data.queue.length}`}>
+        {!data.queue.length && <p className="text-soft">Nothing is waiting.</p>}
+        <ul className="space-y-4">
+          {data.queue.map((v) => (
+            <li key={v.id} className="panel grid gap-6 lg:grid-cols-[1fr_320px]">
+              <div className="min-w-0">
+                <div className="flex gap-4">
+                  <Thumb cover={v.details.cover} title={v.details.title} className="w-28" />
+                  <div className="min-w-0"><h3 className="text-lg">{v.details.title}</h3><p className="text-soft">{v.studio}, version {v.number}, {v.isUpdate ? "update" : "new game"}</p><p className="text-sm text-muted tabular-nums">{time(v.submittedAt)}, {size(v.bytes)} in {v.fileCount} {v.fileCount === 1 ? "file" : "files"}</p></div>
+                </div>
+                <p className="mt-4 font-medium">{v.details.tagline}</p>
+                <p className="mt-1 whitespace-pre-line text-soft">{v.details.description}</p>
+                <p className="mt-3 text-sm text-muted">{v.details.category}{v.details.mobile ? ", says it works on phones" : ", computer only"}</p>
+                {v.notes && <p className="mt-3 text-soft">What changed: {v.notes}</p>}
+                <Findings list={v.findings} />
+                <div className="mt-4"><Preview title={v.details.title} origin={v.previewOrigin} /></div>
+              </div>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
+                void post(`versions/${v.id}/decision`, Object.fromEntries(form));
+              }}>
+                <label className="block"><span className="font-medium">Note to the developer</span><textarea name="note" rows={5} maxLength={2000} className="field mt-1" /></label>
+                <p className="mt-1 text-sm text-muted">Needed unless you approve</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button name="decision" value="approved" className="btn btn-primary" disabled={busy}>Approve</button>
+                  <button name="decision" value="changes_requested" className="btn" disabled={busy}>Ask for changes</button>
+                  <button name="decision" value="rejected" className="btn text-bad" disabled={busy}>Reject</button>
+                </div>
+              </form>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title={`Open reports: ${data.reports.length}`}>
+        {!data.reports.length && <p className="text-soft">No open reports.</p>}
+        <ul className="divide-y divide-line">
+          {data.reports.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-start gap-4 py-3">
+              <div className="min-w-0 flex-1"><p><span className="font-medium">{r.slug}</span>, {r.reason}</p><p className="break-words whitespace-pre-line text-soft">{r.details || "No details given"}</p><p className="text-sm text-muted">{time(r.createdAt)}</p></div>
+              <button type="button" className="btn h-9 px-3" disabled={busy} onClick={() => post(`reports/${r.id}/resolve`)}>Mark as handled</button>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Games">
+        <ul className="divide-y divide-line border-y border-line">
+          {data.games.map((g) => (
+            <li key={g.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-2.5 sm:grid-cols-[1fr_9rem_7rem_auto]">
+              <span className="min-w-0 truncate"><span className="font-medium">{g.title}</span> <span className="text-muted">{g.studio}</span></span>
+              <Status value={g.status} />
+              <span className="tabular-nums sm:text-right">{number(g.plays)} <span className="text-muted">plays</span></span>
+              <span className="flex justify-end gap-2">
+                <button type="button" className="btn h-9 px-3" aria-pressed={g.featured} disabled={busy} onClick={() => post(`games/${g.id}`, { action: g.featured ? "unfeature" : "feature" })}>{g.featured ? "Unfeature" : "Feature"}</button>
+                {g.status === "suspended"
+                  ? <button type="button" className="btn h-9 px-3" disabled={busy} onClick={() => post(`games/${g.id}`, { action: "restore" })}>Restore</button>
+                  : <button type="button" className="btn h-9 px-3 text-bad" disabled={busy} onClick={() => confirm(`Suspend ${g.title}? It goes offline at once.`) && post(`games/${g.id}`, { action: "suspend" })}>Suspend</button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Recent actions">
+        <ul className="space-y-1 text-soft">{data.log.map((l) => <li key={l.id} className="flex flex-wrap gap-x-4"><span className="w-32 text-muted tabular-nums">{time(l.createdAt)}</span><span>{l.actor ?? "Deleted account"}</span><span className="font-mono text-[13px]">{l.action}</span></li>)}</ul>
+      </Section>
+    </>
+  );
+}

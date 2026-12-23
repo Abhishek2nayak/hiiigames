@@ -1,0 +1,123 @@
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { type Context, HttpError, currentUser, notFound, parse } from "../context.ts";
+import { CATEGORIES, games, plays, reports, studios } from "../db/schema.ts";
+
+export const card = {
+  id: games.id,
+  slug: games.slug,
+  details: games.published,
+  featured: games.featured,
+  plays: games.plays,
+  likes: games.likes,
+  dislikes: games.dislikes,
+  publishedAt: games.publishedAt,
+  studio: { slug: studios.slug, name: studios.name },
+};
+
+type Row = { details: (typeof games.$inferSelect)["published"]; likes: number; dislikes: number };
+export function present<T extends Row>({ details, likes, dislikes, ...rest }: T) {
+  const votes = likes + dislikes;
+  // Too few votes say nothing yet, so no rating is shown.
+  return { ...rest, ...details!, votes, rating: votes >= 5 ? Math.round((likes / votes) * 100) : null };
+}
+
+const listQuery = z.object({
+  category: z.enum(CATEGORIES).optional(),
+  studio: z.string().max(60).optional(),
+  slugs: z.string().max(2000).optional(),
+  q: z.string().trim().max(60).optional(),
+  sort: z.enum(["popular", "new"]).default("popular"),
+  limit: z.coerce.number().int().min(1).max(60).default(48),
+  offset: z.coerce.number().int().min(0).max(5000).default(0),
+});
+
+export function publicRoutes(app: FastifyInstance, ctx: Context) {
+  const { db, storage } = ctx;
+
+  app.get("/games", async (request) => {
+    const query = parse(listQuery, request.query);
+    const field = (name: string) => sql<string>`${games.published}->>${name}`;
+    const like = query.q ? `%${query.q.replace(/[\\%_]/g, "\\$&")}%` : null;
+    const rows = await db
+      .select(card)
+      .from(games)
+      .innerJoin(studios, eq(studios.id, games.studioId))
+      .where(
+        and(
+          eq(games.status, "live"),
+          query.category ? eq(field("category"), query.category) : undefined,
+          query.studio ? eq(studios.slug, query.studio) : undefined,
+          query.slugs ? inArray(games.slug, query.slugs.split(",").slice(0, 60)) : undefined,
+          like ? or(ilike(field("title"), like), ilike(field("tagline"), like), ilike(field("category"), like), ilike(studios.name, like)) : undefined,
+        ),
+      )
+      .orderBy(query.sort === "new" ? desc(games.publishedAt) : desc(games.plays), games.id)
+      .limit(query.limit + 1)
+      .offset(query.offset);
+    return { games: rows.slice(0, query.limit).map(present), more: rows.length > query.limit };
+  });
+
+  app.get<{ Params: { slug: string } }>("/games/:slug", async (request) => {
+    const [row] = await db
+      .select(card)
+      .from(games)
+      .innerJoin(studios, eq(studios.id, games.studioId))
+      .where(and(eq(games.slug, request.params.slug), eq(games.status, "live")));
+    if (!row) throw notFound("Game");
+    return present(row);
+  });
+
+  app.get<{ Params: { file: string } }>("/covers/:file", async (request, reply) => {
+    if (!/^[a-f0-9]{64}\.webp$/.test(request.params.file)) throw notFound("Cover");
+    const image = await storage.read(`covers/${request.params.file}`);
+    if (!image) throw notFound("Cover");
+    return reply.header("Cache-Control", "public, max-age=31536000, immutable").type("image/webp").send(image);
+  });
+
+  // ---- Play sessions. The random id is the only key a browser has to its own session.
+
+  app.post("/plays", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const { gameId, mobile } = parse(z.object({ gameId: z.uuid(), mobile: z.boolean() }), request.body);
+    const user = await currentUser(ctx, request);
+    const id = await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(games)
+        .set({ plays: sql`${games.plays} + 1` })
+        .where(and(eq(games.id, gameId), eq(games.status, "live")))
+        .returning({ id: games.id });
+      if (!updated.length) throw notFound("Game");
+      const [play] = await tx.insert(plays).values({ gameId, mobile, userId: user?.id ?? null }).returning({ id: plays.id });
+      return play!.id;
+    });
+    return reply.status(201).send({ id });
+  });
+
+  app.post<{ Params: { id: string } }>("/plays/:id", async (request, reply) => {
+    const id = parse(z.uuid(), request.params.id);
+    const { seconds } = parse(z.object({ seconds: z.number().int().min(0).max(86_400) }), request.body);
+    // Never more time than has really passed since the session began.
+    await db
+      .update(plays)
+      .set({
+        loaded: true,
+        seconds: sql`greatest(${plays.seconds}, least(${seconds}::int, extract(epoch from now() - ${plays.createdAt})::int + 5))`,
+      })
+      .where(eq(plays.id, id));
+    return reply.status(204).send();
+  });
+
+  app.post<{ Params: { id: string } }>(
+    "/games/:id/report",
+    { config: { rateLimit: { max: 5, timeWindow: "10 minutes" } } },
+    async (request, reply) => {
+      const id = parse(z.uuid(), request.params.id);
+      const body = parse(z.object({ reason: z.enum(reports.reason.enumValues), details: z.string().trim().max(1000).default("") }), request.body);
+      const [game] = await db.select({ id: games.id }).from(games).where(eq(games.id, id));
+      if (!game) throw new HttpError(404, "not_found", "Game not found");
+      await db.insert(reports).values({ gameId: id, ...body });
+      return reply.status(201).send({ ok: true });
+    },
+  );
+}

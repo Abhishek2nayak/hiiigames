@@ -1,23 +1,11 @@
-@import "tailwindcss";
+@import "@hiii/ui/theme.css";
 
-@theme inline {
-  --color-ink: #17203a;
-  --color-muted: #55607d;
-  --color-page: #f2f4f8;
-  --color-line: #d8dde8;
-  --color-sun: #ffb800;
-  --font-display: var(--font-baloo);
-  --font-body: var(--font-mukta);
-}
-
-@layer base {
-  body { @apply bg-page font-body text-ink antialiased; }
-  h1, h2 { @apply font-display font-bold; text-wrap: balance; }
-  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
-}
-
-@utility btn {
-  @apply inline-flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-sun px-7 font-display text-lg font-bold text-ink;
-  &:hover { background: #ffc937; }
-  &:active { translate: 0 1px; }
-}
+/* The street on the home page */
+.door-sign rect { fill: #fff0d6; transition: fill 150ms var(--ease-out); }
+.door-sign text { fill: #17203a; }
+.door-art { transition: transform 180ms var(--ease-out); }
+.door:hover .door-sign rect, .door:focus-visible .door-sign rect { fill: #ffb800; }
+.door:hover .door-art { transform: translateY(-4px); }
+.door:focus-visible { outline: none; }
+.door:focus-visible .door-sign rect { stroke: #fff; stroke-width: 4; }
+@media (prefers-reduced-motion: reduce) { .door:hover .door-art { transform: none; } }

@@ -20,3 +20,9 @@ test.each([
 ])("rejects %j", (message) => {
   expect(parseGameMessage(message)).toBeNull();
 });
+
+test("saves must be plain objects within the size limit", () => {
+  expect(parseGameMessage({ type: "save", data: { best: 3 } })).toEqual({ type: "save", data: { best: 3 } });
+  expect(parseGameMessage({ type: "save", data: [1] })).toBeNull();
+  expect(parseGameMessage({ type: "save", data: { big: "x".repeat(300_000) } })).toBeNull();
+});

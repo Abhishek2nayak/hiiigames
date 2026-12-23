@@ -7,12 +7,12 @@
   },
   "packageManager": "pnpm@12.3.4",
   "scripts": {
-    "dev": "pnpm build:sdk && pnpm --parallel --filter @hiii/web --filter @hiii/game-edge dev",
+    "dev": "pnpm build:sdk && pnpm --parallel --filter \"./apps/*\" dev",
     "build:sdk": "pnpm --filter @hiii/sdk build",
-    "build": "pnpm build:sdk && pnpm --parallel --filter @hiii/web --filter @hiii/game-edge build",
+    "build": "pnpm build:sdk && pnpm --parallel --filter \"./apps/*\" --if-present build",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "pnpm build:sdk && node e2e/build.ts && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
