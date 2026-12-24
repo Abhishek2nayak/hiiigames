@@ -1,5 +1,3 @@
-"use client";
-
 import { createContext, type InputHTMLAttributes, type ReactNode, useContext } from "react";
 import { Pals } from "./toys.tsx";
 
@@ -26,7 +24,6 @@ export function Narrow({ title, children }: { title: string; children: ReactNode
   const picture = useContext(Greeting);
   return (
     <div className="mx-auto w-full max-w-[27rem] pt-6 pb-16">
-      {/* eslint-disable-next-line @next/next/no-img-element -- shared with the Studio, one small picture */}
       {picture ? <img src={picture} alt="" className="mx-auto -mb-3 h-40 object-contain" /> : <Pals className="mx-auto -mb-3 h-36" />}
       <div className="panel pop-in relative sm:p-8">
       <h1 className="mb-5 text-3xl leading-tight">{title}</h1>

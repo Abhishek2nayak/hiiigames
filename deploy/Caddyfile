@@ -5,7 +5,8 @@
 
 {$STUDIO_HOST} {
 	encode zstd gzip
-	@review path /review /review/*
+	# The second one is what the page asks for when it is opened from a link.
+	@review path /review /review.data /review/*
 	basic_auth @review {
 		{$REVIEW_USER} {$REVIEW_PASSWORD_HASH}
 	}

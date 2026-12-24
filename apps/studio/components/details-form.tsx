@@ -1,5 +1,3 @@
-"use client";
-
 import { Field, Problem } from "@hiii/ui/form";
 import { useAction } from "@hiii/ui/hooks";
 import { Plus, X } from "lucide-react";

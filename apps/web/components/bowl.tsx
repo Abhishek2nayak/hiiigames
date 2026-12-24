@@ -1,7 +1,6 @@
-"use client";
-
 import { Toy } from "@hiii/ui/toys";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Picture } from "./picture";
 
 /** Matches the length of the animations in globals.css. */
 const ROLL_MS = 3400;
@@ -33,7 +32,7 @@ export function Bowl({ coral, sun, sky, ball }: Record<"coral" | "sun" | "sky" |
         <path d="M124 356 60 580M676 356 740 580" stroke="#fff" strokeWidth="8" strokeLinecap="round" opacity=".35" />
         <g fill="#ff5a2b"><path d="m400 478 15 28h-30zM314 494l13 26h-28zM486 494l15 26h-28z" /></g>
       </svg>
-      <Toy name="trophy" className="toy-float absolute top-[2%] right-[3%] w-[15%]" />
+      <Picture name="trophy" toy="trophy" first className="toy-float absolute top-[2%] right-[3%] w-[15%]" />
       <Toy name="gamepad" className="toy-float toy-late absolute top-[4%] left-[2%] w-[16%]" />
       <Toy name="star" className="toy-float toy-later absolute top-0 left-[27%] w-[8%]" />
       <Toy name="bolt" className="toy-float absolute top-[2%] right-[25%] w-[8%]" />

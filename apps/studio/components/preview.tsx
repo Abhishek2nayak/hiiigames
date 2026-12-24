@@ -1,5 +1,3 @@
-"use client";
-
 import { GamePlayer } from "@hiii/ui/player";
 import { Play } from "lucide-react";
 import { useRef, useState } from "react";

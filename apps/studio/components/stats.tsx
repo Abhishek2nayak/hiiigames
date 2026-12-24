@@ -1,5 +1,3 @@
-"use client";
-
 import { useApi } from "@hiii/ui/hooks";
 import { useState } from "react";
 import { day, duration, number, percent } from "@/lib/format";

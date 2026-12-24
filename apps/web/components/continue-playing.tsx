@@ -1,5 +1,3 @@
-"use client";
-
 import { api } from "@hiii/ui/client";
 import { useEffect, useState } from "react";
 import { readRecent } from "@/lib/recent";

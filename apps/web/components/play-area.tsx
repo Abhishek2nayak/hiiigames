@@ -1,12 +1,9 @@
-"use client";
-
 import { api, getUser } from "@hiii/ui/client";
 import { useAction } from "@hiii/ui/hooks";
 import { GamePlayer } from "@hiii/ui/player";
 import { Check, Flag, Heart, Share2, ThumbsDown, ThumbsUp } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
 import { addRecent } from "@/lib/recent";
 import type { Game } from "@/lib/types";
 
@@ -90,7 +87,7 @@ function useCloudSaves(gameId: string, mine: () => Promise<Mine | null>) {
 }
 
 export function PlayArea({ game, origin, poster }: { game: Game; origin: string; poster: ReactNode }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [mine, setMine] = useState<Mine | null>(null);
   const [copied, setCopied] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -111,7 +108,7 @@ export function PlayArea({ game, origin, poster }: { game: Game; origin: string;
   const withAccount = (action: (now: Mine) => Promise<Partial<Mine>>) => {
     void act.run(async () => {
       const now = mine ?? (await loadMine());
-      if (!now) return router.push(`/signin?next=/game/${game.slug}`);
+      if (!now) return navigate(`/signin?next=/game/${game.slug}`);
       setMine({ ...now, ...(await action(now)) });
     });
   };
@@ -144,7 +141,7 @@ export function PlayArea({ game, origin, poster }: { game: Game; origin: string;
       <div className="panel mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3.5 sm:py-4">
         <div>
           <h1 className="text-3xl leading-tight sm:text-4xl">{game.title}</h1>
-          <p className="text-soft">by <Link className="hover:text-text hover:underline" href={`/studio/${game.studio.slug}`}>{game.studio.name}</Link></p>
+          <p className="text-soft">by <Link className="hover:text-text hover:underline" to={`/studio/${game.studio.slug}`}>{game.studio.name}</Link></p>
         </div>
         <div className="-mx-2 flex flex-wrap items-center gap-1">
           <button type="button" className={tool} aria-pressed={mine?.rating === 1} aria-label="Like" onClick={() => rate(1)}><ThumbsUp {...icon} />{game.rating !== null && <span className="tabular-nums">{game.rating}%</span>}</button>

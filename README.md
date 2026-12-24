@@ -47,8 +47,8 @@ player site. Keep it passing: it guards the main security promise of the platfor
 
 | Folder | What it is |
 |---|---|
-| `apps/web` | Player site (Next.js) |
-| `apps/studio` | Developer Studio and review page (Next.js) |
+| `apps/web` | Player site (React, React Router, Vite) |
+| `apps/studio` | Developer Studio and review page (React, React Router, Vite) |
 | `apps/api` | Accounts, catalogue, uploads and review (Fastify, Postgres) |
 | `apps/game-edge` | Serves game files from the games domain (Cloudflare Worker) |
 | `packages/ui` | Theme, forms and game player shared by both sites |

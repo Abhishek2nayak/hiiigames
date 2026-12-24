@@ -12,9 +12,9 @@ import { createContext } from "../src/start.ts";
 
 export const PASSWORD = "correct horse battery";
 
-export async function startServer() {
+export async function startServer(settings: Partial<typeof config> = {}) {
   const dataDir = await mkdtemp(path.join(tmpdir(), "hiii-api-"));
-  const ctx = await createContext({ ...config, dataDir, databaseUrl: "", quiet: true }, true);
+  const ctx = await createContext({ ...config, dataDir, databaseUrl: "", quiet: true, ...settings }, true);
   const app = await createApp(ctx);
   let visitors = 0;
 

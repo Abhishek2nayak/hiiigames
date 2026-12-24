@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, getUser, type User } from "./client.ts";
 

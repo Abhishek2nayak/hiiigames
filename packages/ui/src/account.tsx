@@ -1,7 +1,4 @@
-"use client";
-
-import { toDataURL } from "qrcode";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { api, type User } from "./client.ts";
 import { Field, Problem } from "./form.tsx";
 import { useAction } from "./hooks.tsx";
@@ -23,6 +20,7 @@ function TwoStep({ user }: { user: User }) {
       <form className="max-w-sm space-y-4" onSubmit={(event) => {
         const password = value(event, "password");
         void run(async () => {
+          const { toDataURL } = await import("qrcode");
           const { totpURI, backupCodes } = await api<{ totpURI: string; backupCodes: string[] }>("/auth/two-factor/enable", { body: { password } });
           setSetup({ image: await toDataURL(totpURI, { margin: 2, width: 208 }), secret: new URL(totpURI).searchParams.get("secret") ?? "", backupCodes });
         });
@@ -40,7 +38,6 @@ function TwoStep({ user }: { user: User }) {
       void run(() => api("/auth/two-factor/verify-totp", { body: { code } }).then(() => location.reload()));
     }}>
       <div className="flex flex-wrap gap-6">
-        {/* eslint-disable-next-line @next/next/no-img-element -- made in the browser, nothing to optimise */}
         <img src={setup.image} width={208} height={208} alt="QR code for your authenticator app" className="rounded-control" />
         <div className="max-w-xs">
           <p className="text-soft">Scan this with your authenticator app, or type this key into it:</p>
@@ -58,7 +55,25 @@ function TwoStep({ user }: { user: User }) {
   );
 }
 
+/** For people who came with Google. The second step and later sign-ins with it need a password. */
+function SetPassword({ user }: { user: User }) {
+  const { busy, error, run } = useAction();
+  const [sent, setSent] = useState(false);
+  if (sent) return <p className="text-soft">We sent a link to {user.email}. Choose a password there, then come back to this page.</p>;
+  return (
+    <div className="space-y-4">
+      <p className="text-soft">You sign in with Google. Two-step sign-in also needs a password, and developers need two-step sign-in before a game can be reviewed.</p>
+      <Problem>{error?.message}</Problem>
+      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => api("/auth/request-password-reset", { body: { email: user.email, redirectTo: `${location.origin}/reset-password` } }).then(() => setSent(true)))}>Email me a link to set one</button>
+    </div>
+  );
+}
+
 export function AccountSettings({ user }: { user: User }) {
+  const [hasPassword, setHasPassword] = useState(true);
+  useEffect(() => {
+    api<{ providerId: string }[]>("/auth/list-accounts").then((list) => setHasPassword(list.some((a) => a.providerId === "credential")), () => {});
+  }, []);
   const signOut = useAction();
   const remove = useAction();
   return (
@@ -72,16 +87,18 @@ export function AccountSettings({ user }: { user: User }) {
       </section>
       <section className="panel">
         <h2 className="mb-2 text-2xl">Two-step sign-in</h2>
-        <TwoStep user={user} />
+        {hasPassword ? <TwoStep user={user} /> : <SetPassword user={user} />}
       </section>
       <section className="panel">
         <h2 className="mb-2 text-2xl">Delete account</h2>
         <form className="max-w-sm space-y-4" onSubmit={(event) => {
-          const password = value(event, "password");
-          void remove.run(() => api("/auth/delete-user", { body: { password } }).then(() => location.assign("/")));
+          event.preventDefault();
+          if (!hasPassword && !confirm("Delete your account for good?")) return;
+          const body = hasPassword ? { password: value(event, "password") } : {};
+          void remove.run(() => api("/auth/delete-user", { body }).then(() => location.assign("/")));
         }}>
           <p className="text-soft">This removes your profile, saves, favourites and ratings right away. It cannot be undone.</p>
-          <Field label="Your password" name="password" type="password" autoComplete="current-password" required />
+          {hasPassword && <Field label="Your password" name="password" type="password" autoComplete="current-password" required />}
           <Problem>{remove.error?.message}</Problem>
           <button className="btn text-bad" disabled={remove.busy}>Delete my account</button>
         </form>

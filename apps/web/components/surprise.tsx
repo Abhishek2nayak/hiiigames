@@ -1,13 +1,11 @@
-"use client";
-
 import { api } from "@hiii/ui/client";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import type { Game } from "@/lib/types";
 
 /** Opens a game nobody chose. Never the one that is open already. */
 export function Surprise({ className, iconSize = 22, label = "Surprise me" }: { className: string; iconSize?: number; label?: string }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [rolling, setRolling] = useState(false);
   return (
     <button type="button" className={className} disabled={rolling} onClick={async () => {
@@ -16,9 +14,9 @@ export function Surprise({ className, iconSize = 22, label = "Surprise me" }: { 
         const { games } = await api<{ games: Game[] }>("/v1/games?limit=60");
         const others = games.filter((g) => !location.pathname.endsWith(`/${g.slug}`));
         const pick = others[Math.floor(Math.random() * others.length)];
-        router.push(pick ? `/game/${pick.slug}` : "/search");
+        navigate(pick ? `/game/${pick.slug}` : "/search");
       } catch {
-        router.push("/search");
+        navigate("/search");
       }
       setTimeout(() => setRolling(false), 700);
     }}>

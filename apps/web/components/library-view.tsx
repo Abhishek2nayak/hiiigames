@@ -1,13 +1,11 @@
-"use client";
-
 import { api, getUser } from "@hiii/ui/client";
-import { Toy } from "@hiii/ui/toys";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { readRecent } from "@/lib/recent";
 import type { Game } from "@/lib/types";
 import { Band } from "./band";
 import { GameGrid } from "./game-card";
+import { Picture } from "./picture";
 
 type Data = { favourites: Game[] | null; recent: Game[] };
 
@@ -24,19 +22,19 @@ export function LibraryView() {
   useEffect(() => { load().then(setData, () => setFailed(true)); }, []);
   return (
     <>
-      <Band title="Library" color="#ff9dbf" art={<Toy name="bag" className="toy-bob size-24 sm:size-44" />} />
+      <Band title="Library" color="#ff9dbf" art={<Picture name="promise-saves" toy="bag" className="toy-bob size-24 sm:size-44" />} />
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
       {failed && <p role="alert" className="mt-4 text-bad">Your library did not load. Reload the page to try again.</p>}
       {data && (
         <>
           <section className="mt-8">
             <h2 className="mb-4 text-3xl">Recently played</h2>
-            {data.recent.length ? <GameGrid games={data.recent} /> : <p className="text-soft">Games you play show up here. <Link href="/" className="underline underline-offset-4 hover:text-text">Find one</Link></p>}
+            {data.recent.length ? <GameGrid games={data.recent} /> : <p className="text-soft">Games you play show up here. <Link to="/" className="underline underline-offset-4 hover:text-text">Find one</Link></p>}
           </section>
           <section className="mt-12">
             <h2 className="mb-4 text-3xl">Favourites</h2>
             {data.favourites === null ? (
-              <div className="panel max-w-md text-soft"><p>Sign in to keep favourites and take your saves to another device.</p><Link href="/signin?next=/library" className="btn btn-primary mt-4">Sign in</Link></div>
+              <div className="panel max-w-md text-soft"><p>Sign in to keep favourites and take your saves to another device.</p><Link to="/signin?next=/library" className="btn btn-primary mt-4">Sign in</Link></div>
             ) : data.favourites.length ? <GameGrid games={data.favourites} /> : <p className="text-soft">Press the heart under a game to keep it here.</p>}
           </section>
         </>

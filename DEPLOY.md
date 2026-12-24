@@ -16,6 +16,7 @@ developer -> studio.hiiigames.example (tumhara server)
 | Linux server, 4 GB RAM, Docker ke saath | Site, Studio, API aur database |
 | Cloudflare account | R2 storage (game files) aur Worker (games domain) |
 | Resend account | Emails: account confirm, password reset, review ka result |
+| Google Cloud account | "Continue with Google" button. Iske bina bhi site chalti hai |
 
 Sab par two-step sign-in on karo.
 
@@ -35,6 +36,21 @@ Games wala domain Cloudflare mein add karo, aur ek proxied record banao: type `A
 
 1. Site wala domain add karo, aur jo DNS records Resend de woh daalo.
 2. Domain verify hone ke baad API key banao, sirf "Sending access" ke saath.
+
+## Google sign-in
+
+1. [console.cloud.google.com](https://console.cloud.google.com) par naya project banao.
+2. "Google Auth Platform" mein app ka naam aur support email bharo. Audience: **External**. Test ke baad **Publish app** dabao, warna sirf test users sign in kar payenge.
+3. "Clients" mein **Web application** banao. "Authorized redirect URIs" mein yeh sab daalo, apne domain ke saath:
+   - `https://hiiigames.example/api/auth/callback/google`
+   - `https://studio.hiiigames.example/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google` (apne computer par test ke liye)
+   - `http://localhost:3001/api/auth/callback/google`
+4. Client ID aur secret server ki `deploy/.env` mein `GOOGLE_CLIENT_ID` aur `GOOGLE_CLIENT_SECRET` ke aage likho.
+
+Apne computer par: project folder mein `.env` naam ki file banao, usme yahi do lines likho, aur `pnpm dev` dobara chalao. Button apne aap dikhega.
+
+Jis account par two-step sign-in on hai, woh Google se nahi, password aur code se sign in karta hai.
 
 ## 5. Server
 

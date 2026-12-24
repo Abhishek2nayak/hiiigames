@@ -1,1 +1,1 @@
-welcome.png goes here, the picture above the sign-in form. See design/ASSET-PROMPTS.md.
+welcome.webp is made by `pnpm pictures`, from the picture of the player site.

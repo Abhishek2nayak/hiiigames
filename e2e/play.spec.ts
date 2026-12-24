@@ -23,8 +23,11 @@ test("a player goes from the home page into a running game and finds it again la
   await expect(game.getByText("Tap to start")).toBeVisible();
   // The loading cover only goes away after the SDK has connected.
   await expect(page.getByText("Loading Three Dots")).toBeHidden();
-  await page.locator("iframe").click();
-  await expect(game.locator("#score")).toHaveText("0");
+  // On a busy computer the loading picture can still be on the screen for a moment, and takes the first tap.
+  await expect(async () => {
+    await page.locator("iframe").click({ timeout: 1000 });
+    await expect(game.locator("#score")).toHaveText("0", { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   // Nobody bounces the dot, so the round ends on its own.
   await expect(game.getByText("Tap to play again")).toBeVisible();
 
@@ -43,14 +46,40 @@ for (const { slug, title, ownShell } of catalog) {
     await expect(page.getByText(`Loading ${title}`)).toBeHidden();
     const game = page.frameLocator("iframe");
     if (!ownShell) {
-      await game.getByRole("button", { name: "Play" }).click();
-      await expect(game.locator("#panel")).toBeHidden();
+      // Again after a moment, for the same reason as above.
+      await expect(async () => {
+        await game.getByRole("button", { name: "Play" }).click({ timeout: 1000 });
+        await expect(game.locator("#panel")).toBeHidden({ timeout: 1000 });
+      }).toPass({ timeout: 10_000 });
     }
     await page.waitForTimeout(1000);
     expect(problems).toEqual([]);
     expect(await fits(page)).toBe(true);
   });
 }
+
+test("a press before the page's script has loaded still counts", async ({ page }) => {
+  // Holds the scripts back, like a slow phone does.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/static/*.js", async (route) => { await held; await route.continue(); });
+  await page.goto("/game/three-dots", { waitUntil: "commit" });
+  await page.getByRole("button", { name: "Play Three Dots" }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  release();
+  await expect(page.locator("iframe")).toHaveCount(1);
+  await expect(page.frameLocator("iframe").getByText("Tap to start")).toBeVisible();
+});
+
+test("a sign-in form sent too early never puts the password into the address", async ({ page }) => {
+  await page.route("**/static/*.js", (route) => route.abort());
+  await page.goto("/signin", { waitUntil: "commit" });
+  await page.getByLabel("Email").fill("someone@example.com");
+  await page.getByLabel("Password").fill("a secret password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).search).toBe("");
+});
 
 test("every page fits the screen", async ({ page }) => {
   const problems = watch(page);

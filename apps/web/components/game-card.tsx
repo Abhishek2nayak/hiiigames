@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router";
 import { categoryName } from "@/lib/categories";
 import type { Game } from "@/lib/types";
 import { Cover } from "./cover";
@@ -6,9 +6,9 @@ import { Cover } from "./cover";
 export function GameCard({ game, big = false, rank, i = 0 }: { game: Game; big?: boolean; rank?: number; i?: number }) {
   return (
     <div className={`min-w-0 ${i < 6 ? "pop-in" : "rise"} ${big ? "col-span-2 row-span-2" : ""}`} style={{ "--i": i } as React.CSSProperties}>
-      <Link href={`/game/${game.slug}`} className="game-card group relative flex h-full flex-col rounded-[24px] bg-card p-1.5">
+      <Link to={`/game/${game.slug}`} prefetch="intent" className="game-card group relative flex h-full flex-col rounded-[24px] bg-card p-1.5">
         <span className="relative block min-h-0 flex-1 overflow-hidden rounded-[18px]">
-          <Cover game={game} className={`block w-full ${big ? "aspect-[4/3] h-full" : "aspect-[4/3]"}`} {...(big ? { sizes: "(min-width: 1024px) 560px, 92vw" } : {})} />
+          <Cover game={game} className={`block w-full ${big ? "aspect-[4/3] h-full" : "aspect-[4/3]"}`} />
           <span className="gleam" />
         </span>
         <span className={`flex items-center justify-between gap-2 px-2 ${big ? "py-3" : "py-2"}`}>

@@ -8,6 +8,7 @@ x-addresses: &addresses
   API_URL: http://api:4100
   GAMES_ORIGIN_TEMPLATE: https://{id}.${GAMES_HOST:?}
   CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
 
 x-service: &service
   restart: unless-stopped
@@ -34,6 +35,7 @@ services:
       INTERNAL_KEY: ${INTERNAL_KEY:?}
       RESEND_API_KEY: ${RESEND_API_KEY:?}
       EMAIL_FROM: ${EMAIL_FROM:?}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       STORAGE_URL: ${STORAGE_URL:?}
       STORAGE_KEY_ID: ${STORAGE_KEY_ID:?}
       STORAGE_SECRET: ${STORAGE_SECRET:?}
@@ -43,13 +45,13 @@ services:
 
   web:
     <<: *service
-    build: &build { context: .., target: web, args: *addresses }
+    build: { context: .., target: web }
     depends_on: { api: { condition: service_healthy } }
     environment: { <<: *addresses, INTERNAL_KEY: "${INTERNAL_KEY:?}" }
 
   studio:
     <<: *service
-    build: { <<: *build, target: studio }
+    build: { context: .., target: studio }
     depends_on: { api: { condition: service_healthy } }
     # The review page is on, and the Caddyfile puts a second password in front of it.
     environment: { <<: *addresses, ADMIN_ENABLED: "1" }

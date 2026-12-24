@@ -9,7 +9,7 @@ import { Picture } from "./picture";
 export function Listing({ title, note, games, empty, color = "#4fd2f5", picture = "cat-arcade", toy = "gamepad", active, more = [] }: { title: string; note?: ReactNode; games: Game[]; empty: ReactNode; color?: string; picture?: string; toy?: ToyName; active?: string; more?: Game[] }) {
   return (
     <>
-      <Band title={title} note={note} color={color} art={<Picture name={picture} toy={toy} sizes="200px" className="toy-bob size-24 sm:size-44" />} />
+      <Band title={title} note={note} color={color} art={<Picture name={picture} toy={toy} className="toy-bob size-24 sm:size-44" />} />
       <div className="mx-auto max-w-[1240px] px-4 pt-3 sm:px-6">
         <CategoryRow {...(active ? { active } : {})} />
         <div className="mt-5">

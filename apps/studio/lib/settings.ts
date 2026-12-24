@@ -1,2 +1,5 @@
-/** Admin pages are off in the public Studio. Run a second copy behind your own login wall with this set. */
-export const adminEnabled = () => process.env.ADMIN_ENABLED === "1" || process.env.NODE_ENV === "development";
+import { useRouteLoaderData } from "react-router";
+import type { loader } from "../app/root";
+
+const nothing = { siteOrigin: "/", reviews: false, google: false, welcome: null as string | null };
+export const useSettings = () => useRouteLoaderData<typeof loader>("root") ?? nothing;

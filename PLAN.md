@@ -161,7 +161,7 @@ Niyam:
 ```text
 Player browser
   │
-  ├── hiiigames.com ──────────── Next.js site
+  ├── hiiigames.com ──────────── React site
   │     │
   │     └── <iframe sandbox> ── <game-id>.<alag-games-domain>
   │                                   │
@@ -186,7 +186,7 @@ studio.hiiigames.com ── signed upload ── R2: quarantine
 | Kaam | Choice | Wajah |
 |---|---|---|
 | Language | TypeScript har jagah | Ek team, ek language |
-| Websites | Next.js + Tailwind | SEO aur speed |
+| Websites | React + React Router + Vite + Tailwind | SEO aur speed |
 | API | Fastify, ek modular app | Shuru mein microservices sirf complexity badhate hain |
 | Database | Managed PostgreSQL (Mumbai region) | Transactions, backups, search bhi |
 | Cache aur queue | Redis + BullMQ | Aasaan aur proven |

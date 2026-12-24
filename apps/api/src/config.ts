@@ -25,6 +25,9 @@ export const config = {
   databaseUrl: setting("DATABASE_URL", ""),
   resendApiKey: setting("RESEND_API_KEY", ""),
   emailFrom: setting("EMAIL_FROM", "hiiigames <hello@localhost>"),
+  /** From the Google Cloud console. Empty means no Google button. */
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   /** S3 address of the bucket, such as https://<account>.r2.cloudflarestorage.com/<bucket>. Empty means a local folder. */
   storageUrl: setting("STORAGE_URL", ""),
   storageKeyId: setting("STORAGE_KEY_ID", ""),

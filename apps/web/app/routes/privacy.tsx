@@ -1,0 +1,27 @@
+import { Head } from "@/components/head";
+import { Prose } from "@/components/prose";
+
+export default function PrivacyPage() {
+  return (
+    <Prose title="What we store" color="#5fe0b7">
+      <Head title="Privacy" path="/privacy" />
+      <h2>When you play without an account</h2>
+      <p>Your browser keeps your saves and the list of games you played. We record that a game was played, for how long, how fast it opened, and whether it was on a touch screen. That record has no name, address or identifier of you in it.</p>
+      <h2>When you create an account</h2>
+      <ul>
+        <li>Your name, email address and a scrambled form of your password</li>
+        <li>That you confirmed you are an adult, but not your year of birth</li>
+        <li>Your saves, favourites, ratings and the games you played</li>
+        <li>The address and browser of each signed-in session, to keep your account safe</li>
+      </ul>
+      <h2>What games can see</h2>
+      <p>A game runs separately from this site. It cannot see your name, email or account, and it cannot send information to other websites.</p>
+      <h2>Cookies and ads</h2>
+      <p>We use cookies only to keep you signed in. There are no ads and no trackers from other companies.</p>
+      <h2>Emails</h2>
+      <p>We only write about your account and, for developers, about your games: confirming your address, a new password, and the result of a review. No newsletters.</p>
+      <h2>Deleting your data</h2>
+      <p>Delete your account from the account page. Your profile, saves, favourites and ratings are removed right away.</p>
+    </Prose>
+  );
+}

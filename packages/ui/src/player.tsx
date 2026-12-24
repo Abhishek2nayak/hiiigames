@@ -1,5 +1,3 @@
-"use client";
-
 import { connectGame } from "@hiii/sdk/host";
 import { Maximize, Play } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";

@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, getOAuthState } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { eq } from "drizzle-orm";
 import type { Config } from "./config.ts";
@@ -8,10 +8,11 @@ import type { Db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
 import type { SendEmail } from "./email.ts";
 
-export function createAuth(db: Db, config: Config, sendEmail: SendEmail) {
+/** `origin` is the site the visitor is on. Google has to send them back to that same one, where their cookies are. */
+export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin = config.siteOrigin) {
   return betterAuth({
     appName: "hiiigames",
-    baseURL: config.siteOrigin,
+    baseURL: origin,
     basePath: "/api/auth",
     secret: config.authSecret,
     trustedOrigins: [config.siteOrigin, config.studioOrigin],
@@ -34,6 +35,18 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail) {
         note: "If this was not you, choose a new password right away with the forgot password link.",
       }),
     },
+    ...(config.googleClientId && config.googleClientSecret ? {
+      socialProviders: {
+        google: {
+          clientId: config.googleClientId,
+          clientSecret: config.googleClientSecret,
+          prompt: "select_account" as const,
+          // Set by our sign-up form. Without it, Google only signs in people who already have an account.
+          mapProfileToUser: async () => ({ adult: (await getOAuthState())?.adult === true }),
+        },
+      },
+    } : {}),
+    account: { encryptOAuthTokens: true },
     emailVerification: {
       sendOnSignUp: true,
       sendVerificationEmail: ({ user, url }) => sendEmail(user.email, {
@@ -62,7 +75,17 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail) {
           async before(user) {
             // Accounts store personal data, which needs a parent's consent under 18 in India.
             // Not a 403: Better Auth hides those behind a fake success at sign-up.
-            if (user.adult !== true) throw new APIError("BAD_REQUEST", { message: "Accounts are for people aged 18 and over." });
+            if (user.adult !== true) throw new APIError("BAD_REQUEST", { code: "ADULTS_ONLY", message: "Accounts are for people aged 18 and over." });
+          },
+        },
+      },
+      session: {
+        create: {
+          async before(session, context) {
+            // Google does not ask for our second step, so these accounts sign in with password and code.
+            if (!context?.path?.startsWith("/callback") && context?.path !== "/sign-in/social") return;
+            const owner = await db.query.user.findFirst({ where: eq(schema.user.id, session.userId) });
+            if (owner?.twoFactorEnabled) throw new APIError("FORBIDDEN", { code: "TWO_STEP_ACCOUNT", message: "Sign in with your password and code." });
           },
         },
       },

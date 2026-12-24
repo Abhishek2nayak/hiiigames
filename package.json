@@ -12,7 +12,8 @@
     "build": "pnpm build:sdk && pnpm --parallel --filter \"./apps/*\" --if-present build",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",
-    "e2e": "pnpm build:sdk && node e2e/build.ts && playwright test"
+    "e2e": "pnpm build && playwright test",
+    "pictures": "pnpm --filter @hiii/web pictures"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

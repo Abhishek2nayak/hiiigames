@@ -13,6 +13,8 @@ export type Context = {
   config: Config;
   db: Db;
   auth: Auth;
+  /** The same accounts, for Google sign-ins that start in the Studio. */
+  studioAuth: Auth;
   storage: Storage;
   sendEmail: SendEmail;
   queue: ReturnType<typeof createQueue>;

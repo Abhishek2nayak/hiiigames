@@ -54,8 +54,10 @@ export async function createApp(ctx: Context) {
       for (const [key, value] of Object.entries(request.headers)) if (typeof value === "string") headers.set(key, value);
       headers.delete("content-length");
       headers.set("x-hiii-client-ip", request.ip);
-      const response = await auth.handler(
-        new Request(new URL(request.url, config.siteOrigin), {
+      // Both sites forward the address they were opened on. Only a known one changes anything.
+      const inStudio = request.host === new URL(config.studioOrigin).host && /^\/api\/auth\/(sign-in\/social|callback\/)/.test(request.url);
+      const response = await (inStudio ? ctx.studioAuth : auth).handler(
+        new Request(new URL(request.url, inStudio ? config.studioOrigin : config.siteOrigin), {
           method: request.method,
           headers,
           ...(request.method === "POST" ? { body: JSON.stringify(request.body ?? {}) } : {}),

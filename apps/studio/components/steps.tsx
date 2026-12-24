@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import Link from "next/link";
+import { Link } from "react-router";
 import type { StudioGame, Version } from "@/lib/types";
 
 /** What is left before this game can go to a reviewer, in order. */
@@ -28,7 +28,7 @@ export function Steps({ game, twoStep, version, busy, onOpen, onSend }: { game: 
             </>
           );
           const shape = `flex w-full items-center gap-3 rounded-[18px] bg-card p-2.5 transition-transform hover:-translate-y-0.5 active:scale-[0.98] ${i === next ? "shadow-[0_0_0_3px_var(--color-ink)]" : ""}`;
-          return <li key={step.name}>{step.href ? <Link href={step.href} className={shape}>{body}</Link> : <button type="button" className={shape} onClick={() => onOpen(step.tab!)}>{body}</button>}</li>;
+          return <li key={step.name}>{step.href ? <Link to={step.href} className={shape}>{body}</Link> : <button type="button" className={shape} onClick={() => onOpen(step.tab!)}>{body}</button>}</li>;
         })}
       </ol>
     </section>

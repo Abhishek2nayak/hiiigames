@@ -37,6 +37,7 @@ expect 200 https://hiii.localhost/game/three-dots
 expect 200 https://hiii.localhost/api/v1/games
 expect 200 https://studio.hiii.localhost/signin
 expect 401 https://studio.hiii.localhost/review
+expect 401 https://studio.hiii.localhost/review.data
 expect 200 -u review:reviewpass https://studio.hiii.localhost/review
 expect 200 https://api.hiii.localhost/healthz
 expect 404 https://api.hiii.localhost/api/v1/games

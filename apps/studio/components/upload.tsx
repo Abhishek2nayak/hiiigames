@@ -1,5 +1,3 @@
-"use client";
-
 import { ApiError, api } from "@hiii/ui/client";
 import { Problem } from "@hiii/ui/form";
 import { useAction } from "@hiii/ui/hooks";

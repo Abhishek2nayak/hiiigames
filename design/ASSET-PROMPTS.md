@@ -9,7 +9,8 @@ Kul 29 pictures hain. **Pehle sirf Step 1 ki 4 banao** aur mujhe dikhao. Woh sah
 1. **`pin-sun` sabse pehle banao.** Pasand aane par use baaki sab pictures mein reference image ki tarah do, taaki pins har jagah ek jaise dikhen.
 2. File yahan save karo: `apps/web/public/assets/`. Game covers yahan: `apps/web/public/assets/covers/`.
 3. Naam bilkul wahi rakho, jaise `pin-sun.png`. PNG, WebP, JPG aur AVIF chalte hain.
-4. Local par page refresh karo. Online site par dobara build karna padega.
+4. Phir `pnpm pictures` chalao. Yeh pictures ko chhoti WebP files bana deta hai aur badi originals ko `design/originals/` mein rakh deta hai. Woh folder GitHub par nahi jaata, uski ek copy kahin aur bhi rakho.
+5. Local par page refresh karo. Online site par dobara build karna padega.
 
 Jo picture nahi hogi, uski jagah abhi wali drawing dikhti rahegi.
 
@@ -58,7 +59,7 @@ One glossy royal blue bowling ball with three navy finger holes near the top, a 
 
 ### `welcome.png`
 
-Sign in aur sign up form ke upar. Iski ek copy `apps/studio/public/assets/welcome.png` mein bhi rakho. Size: 1200 x 700.
+Sign in aur sign up form ke upar. Studio ki copy `pnpm pictures` khud banata hai. Size: 1200 x 700.
 
 ```text
 Three friendly bowling pin characters, each shaped like a real bowling pin: round head, narrow neck with two white stripes, wide rounded belly, flat bottom. The face is on the belly, with short round arms and tiny navy shoes. The left pin is coral with big happy eyes, the middle pin is sunny yellow and slightly taller with navy sunglasses, the right pin is sky blue with round surprised eyes. They stand close together facing the viewer and wave. Glossy 3D vinyl toy render, like a collectible figure from a mobile game campaign. Smooth rounded shapes, thick soft plastic, bright white highlights on the upper left, soft studio light. Saturated candy colours only from this set: coral #FF5A2B, sunny yellow #FFC21A, sky blue #12B5E5, lime #A4E32A, pink #FF4D8D, royal blue #2355DD, navy #10225A for small dark details, white. No purple, no violet, no neon glow. No text, no letters, no numbers, no logo, no watermark, no brand or existing character. Everything centred and fully in frame, nothing else in the picture, with a small margin, on a fully transparent background.
