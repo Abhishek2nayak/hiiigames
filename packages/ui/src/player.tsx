@@ -4,7 +4,7 @@ import { connectGame } from "@hiii/sdk/host";
 import { Maximize, Play } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { Pals } from "./toys.tsx";
+import { Pals, Toy } from "./toys.tsx";
 
 type Saves = NonNullable<Parameters<typeof connectGame>[0]["saves"]>;
 const SLOW_AFTER_MS = 15_000;
@@ -93,7 +93,7 @@ export function GamePlayer({ title, origin, poster, saves, onStart, onReady, cla
               {status === "loading" ? (
                 <div>
                   <Pals className="mx-auto h-32 sm:h-44" />
-                  <span className="mx-auto mt-6 block h-3.5 w-56 overflow-hidden rounded-full bg-white/50"><span className="block h-full w-1/3 rounded-full bg-sun" style={{ animation: "slide 1.2s var(--ease-out) infinite" }} /></span>
+                  <span className="mx-auto mt-5 block h-10 w-64 overflow-hidden rounded-full bg-sun shadow-[inset_0_0_0_5px_var(--color-royal)]"><span className="block h-full w-full" style={{ animation: "slide 1.5s linear infinite" }}><Toy name="bowl" className="toy-roll mx-auto size-10 p-1.5" /></span></span>
                   <p className="mt-3 font-display text-xl">Loading {title}</p>
                 </div>
               ) : (

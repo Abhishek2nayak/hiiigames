@@ -15,7 +15,7 @@ Phase 0, 1, aur Phase 2 aur 3 ka bada hissa code mein hai aur local par chalta h
 | Files R2 mein | Ho gaya. Local par disk, online par R2 ya koi bhi S3 storage |
 | Upload par malware scan aur automatic browser test | Dus automatic checks, ClamAV (on karna padta hai), insaan ka review aur isolation. Browser test nahi bana |
 | Hosting | Ek server par Docker, `DEPLOY.md` dekho. Games Cloudflare Worker se chalte hain |
-| Design | Gali aur train wali theme hata di. Ab glossy, rang-birangi theme, global audience ke liye |
+| Design | Gali aur train wali theme hata di. Ab glossy, rang-birangi bowling theme: teen "i" teen pins hain. Global audience ke liye |
 | Ads aur payouts | Nahi bane. SDK ke ad calls "koi ad nahi" jawab dete hain |
 
 ## 1. Hum kya bana rahe hain
@@ -82,7 +82,7 @@ Naye platform ke paas traffic nahi hota, isliye developer ko aane ki wajah deni 
 
 ### Design direction
 
-- **Brand idea:** "hiii" ke teen **i** ko teen characters banana, jinke dots unke sir hon. Yahi loading screen, empty states, badges aur 404 page par dikhen.
+- **Brand idea:** "hiii" ke teen **i** teen bowling pins hain, aur wahi hamare characters hain. Home page par bowling lane hai, tap karne par strike. Yahi loading screen, empty states, badges aur 404 page par dikhen.
 - Game thumbnails hi hero hon. UI ka rang kam aur text chhota rahe.
 - Kisi doosre platform ka logo, layout, icon ya color system copy nahi karna.
 - Mobile par pehle design, phir desktop.

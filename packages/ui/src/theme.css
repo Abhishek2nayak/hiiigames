@@ -96,16 +96,20 @@
 @keyframes bob { 50% { transform: translateY(-9px) scale(1.012, 0.99); } }
 @keyframes float { 50% { transform: translateY(-20px) rotate(7deg); } }
 @keyframes hop { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(-17px); } 85% { transform: translateY(2px); } }
-@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
+/* A pin that nearly falls over, then settles. */
+@keyframes wobble { 0%, 40%, 100% { transform: none; } 52% { transform: rotate(-7deg); } 66% { transform: rotate(5deg); } 78% { transform: rotate(-3deg); } 89% { transform: rotate(1.5deg); } }
+@keyframes slide { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
 
 .toy-bob { animation: bob 2.6s ease-in-out infinite; }
 .toy-float { animation: float 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.toy-wobble { animation: wobble 2.6s ease-in-out infinite; transform-origin: 0 96px; }
+.toy-roll { animation: turn 900ms linear infinite; }
 .toy-hop { animation: hop 2.6s var(--ease-out) infinite; }
-.toy-late, .toy-late .toy-hop { animation-delay: -0.9s; }
-.toy-later, .toy-later .toy-hop { animation-delay: -1.7s; }
-.wordmark g g { transition: transform 500ms var(--ease-spring); }
+.toy-late, .toy-late .toy-hop, .toy-late .toy-wobble { animation-delay: -0.9s; }
+.toy-later, .toy-later .toy-hop, .toy-later .toy-wobble { animation-delay: -1.7s; }
+.wordmark g g { transform-origin: 0 96px; transition: transform 500ms var(--ease-spring); }
 @media (hover: hover) {
-  a:hover .wordmark g g { transform: translateY(-16px); }
+  a:hover .wordmark g g { transform: rotate(-9deg); }
   a:hover .wordmark g:nth-child(2) g { transition-delay: 60ms; }
   a:hover .wordmark g:nth-child(3) g { transition-delay: 120ms; }
 }

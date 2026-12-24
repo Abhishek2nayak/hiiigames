@@ -24,7 +24,7 @@ export function LibraryView() {
   useEffect(() => { load().then(setData, () => setFailed(true)); }, []);
   return (
     <>
-      <Band title="Library" color="#ff9dbf" art={<Toy name="star" className="toy-bob size-24 sm:size-44" />} />
+      <Band title="Library" color="#ff9dbf" art={<Toy name="bag" className="toy-bob size-24 sm:size-44" />} />
       <div className="mx-auto max-w-[1240px] px-4 sm:px-6">
       {failed && <p role="alert" className="mt-4 text-bad">Your library did not load. Reload the page to try again.</p>}
       {data && (

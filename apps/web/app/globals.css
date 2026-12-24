@@ -16,7 +16,44 @@
   .category-tile:hover { transform: translateY(-5px); box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.45), 0 10px 0 rgb(16 34 90 / 0.2); }
   .category-tile:hover .category-toy { transform: translateY(-9px) rotate(-8deg) scale(1.12); }
 }
-.dice-roll { animation: roll 600ms var(--ease-out) infinite; }
+.ball-roll { animation: roll 600ms var(--ease-out) infinite; }
+.bowl .pin { aspect-ratio: 1; transform-origin: 50% 96%; }
+.pin-idle { display: block; animation: wobble 2.6s ease-in-out infinite; transform-origin: 50% 96%; }
+.pin-idle.toy-late { animation-delay: -0.9s; }
+.pin-idle.toy-later { animation-delay: -1.7s; }
+.bowl .strike { opacity: 0; }
+.bowl[data-rolling] .ball { animation: ball 3400ms linear both; }
+.bowl[data-rolling] .ball-spin { animation: spin-up 3400ms linear both; }
+.bowl[data-rolling] .pin { animation: knock 3400ms linear both; }
+.bowl[data-rolling] .strike { animation: strike 3400ms linear both; }
+.pin-left { --x: -4%; --y: -14%; --r: -84deg; }
+.pin-middle { --x: 8%; --y: -72%; --r: 160deg; }
+.pin-right { --x: 4%; --y: -14%; --r: 84deg; }
+/* Down the lane, out of sight behind the pins, then back in from the front. */
+@keyframes ball {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.4, 0, 0.9, 0.7); }
+  22% { transform: translateY(-120%) scale(0.62); opacity: 1; }
+  27% { transform: translateY(-150%) scale(0.5); opacity: 0; }
+  72% { transform: translateY(70%) scale(1.15); opacity: 0; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  76% { opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes spin-up { 0% { transform: none; } 27%, 72% { transform: rotate(-540deg); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); } 100% { transform: rotate(-720deg); } }
+/* Knocked over by the ball, then set down again from above. */
+@keyframes knock {
+  0%, 21% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); }
+  36% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 1; }
+  48% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0.9); opacity: 0; }
+  60% { transform: translateY(-60%); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  74% { transform: none; opacity: 1; }
+  79% { transform: translateY(-5%); }
+  84%, 100% { transform: none; opacity: 1; }
+}
+@keyframes strike {
+  0%, 23% { transform: scale(0.3) rotate(-12deg); opacity: 0; animation-timing-function: var(--ease-spring); }
+  36%, 56% { transform: rotate(-4deg); opacity: 1; }
+  63%, 100% { transform: scale(1.15) rotate(-4deg); opacity: 0; }
+}
 @keyframes roll { to { transform: rotate(360deg); } }
 .press { transition: transform 300ms var(--ease-spring), background-color 160ms var(--ease-out), color 160ms var(--ease-out); }
 .press:active { transform: scale(0.86); }

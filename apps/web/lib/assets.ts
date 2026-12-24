@@ -2,7 +2,7 @@ import "server-only";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-/** Finished pictures. Saving `hero.png` in public/assets replaces the drawn stand-in, with no code to change. */
+/** Finished pictures. Saving `trophy.png` in public/assets replaces the drawn stand-in, with no code to change. */
 const folder = path.join(process.cwd(), "public/assets");
 const read = () => {
   const found = new Map<string, string>();

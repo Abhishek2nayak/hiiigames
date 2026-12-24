@@ -1,5 +1,6 @@
-import { PartyScene, type ToyName } from "@hiii/ui/toys";
+import type { ToyName } from "@hiii/ui/toys";
 import Link from "next/link";
+import { BowlingLane } from "@/components/bowling-lane";
 import { CategoryRow } from "@/components/category-row";
 import { ContinuePlaying } from "@/components/continue-playing";
 import { GameGrid } from "@/components/game-card";
@@ -9,7 +10,7 @@ import { listGames } from "@/lib/games";
 
 const promises: { name: string; toy: ToyName; color: string; title: string; text: string }[] = [
   { name: "promise-ads", toy: "shield", color: "#ffd23f", title: "No ad before you play", text: "Press Play and the game opens. Nothing sits in between, and nothing cuts into your round." },
-  { name: "promise-saves", toy: "cloud", color: "#ff9dbf", title: "Your progress comes along", text: "Start as a guest. Sign in later and your saves move to your account, ready on any device." },
+  { name: "promise-saves", toy: "bag", color: "#ff9dbf", title: "Your progress comes along", text: "Start as a guest. Sign in later and your saves move to your account, ready on any device." },
   { name: "promise-speed", toy: "watch", color: "#5fe0b7", title: "Know before you load", text: "Every game shows how big it is, and how fast it really opens once enough people have played." },
 ];
 
@@ -29,7 +30,7 @@ export default async function Home() {
             <p className="mx-auto mt-5 max-w-md text-lg leading-7 font-medium sm:text-xl lg:mx-0">Free, right in your browser. No download, no sign-up, and no ad before you play.</p>
             <div className="mt-6 flex flex-wrap gap-3 max-lg:justify-center"><Surprise className="btn btn-primary btn-large" /><Link href="/search" className="btn btn-large">See all games</Link></div>
           </div>
-          <Picture name="hero" first sizes="(min-width: 1024px) 640px, 100vw" className="aspect-[5/4] w-full max-lg:mx-auto max-lg:max-w-md"><PartyScene className="mx-auto w-full max-lg:mt-2 max-lg:max-w-md" /></Picture>
+          <BowlingLane />
         </div>
       </section>
       <div className="mx-auto max-w-[1240px] px-4 pt-3 sm:px-6">
