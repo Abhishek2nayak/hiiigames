@@ -1,7 +1,9 @@
 import { Head } from "@/components/head";
 import { Prose } from "@/components/prose";
+import { useSite } from "@/lib/site";
 
 export default function PrivacyPage() {
+  const { turnstile } = useSite();
   return (
     <Prose title="What we store" color="#5fe0b7">
       <Head title="Privacy" path="/privacy" />
@@ -14,6 +16,9 @@ export default function PrivacyPage() {
         <li>Your saves, favourites, ratings and the games you played</li>
         <li>The address and browser of each signed-in session, to keep your account safe</li>
       </ul>
+      {turnstile && <p>The form for a new account has a check from Cloudflare that keeps bots out. For that, Cloudflare sees your internet address and details about your browser.</p>}
+      <h2>When you send a copyright claim</h2>
+      <p>We keep your name, your email address and what you wrote, together with our decision. The developer of the game sees your name and what you wrote, but not your email address.</p>
       <h2>What games can see</h2>
       <p>A game runs separately from this site. It cannot see your name, email or account, and it cannot send information to other websites.</p>
       <h2>Cookies and ads</h2>

@@ -28,6 +28,13 @@ export const config = {
   /** From the Google Cloud console. Empty means no Google button. */
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  /** Cloudflare Turnstile keeps bots out of the sign-up form. Without both values there is no check. */
+  turnstileSiteKey: process.env.TURNSTILE_SITE_KEY ?? "",
+  turnstileSecret: process.env.TURNSTILE_SECRET ?? "",
+  /** Who hears about it when something breaks. Empty means only the log does. */
+  alertEmail: process.env.ALERT_EMAIL ?? "",
+  /** Where answers to our emails go. Empty means the sender's address. */
+  contactEmail: process.env.CONTACT_EMAIL ?? "",
   /** S3 address of the bucket, such as https://<account>.r2.cloudflarestorage.com/<bucket>. Empty means a local folder. */
   storageUrl: setting("STORAGE_URL", ""),
   storageKeyId: setting("STORAGE_KEY_ID", ""),

@@ -179,6 +179,7 @@ function ReportDialog({ dialog, game }: { dialog: React.RefObject<HTMLDialogElem
               <option value="copyright">It copies someone else's work</option><option value="privacy">It asks for personal information</option><option value="other">Something else</option>
             </select>
           </label>
+          <p className="text-sm text-soft">Is it your own work that was copied? Send a <Link to={`/copyright?game=${game.slug}`} className="font-semibold text-text underline underline-offset-4">copyright claim</Link> instead, so we can write back.</p>
           <label className="block"><span className="font-medium">Details</span><textarea name="details" rows={3} maxLength={1000} className="field mt-1" /></label>
           {error && <p role="alert" className="text-bad">{error.message}</p>}
         </form>

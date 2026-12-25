@@ -1,7 +1,8 @@
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyError } from "fastify";
-import { type Context, HttpError } from "./context.ts";
+import { z } from "zod";
+import { type Context, HttpError, notFound, parse } from "./context.ts";
 import { adminRoutes } from "./routes/admin.ts";
 import { playerRoutes } from "./routes/player.ts";
 import { publicRoutes } from "./routes/public.ts";
@@ -30,11 +31,12 @@ export async function createApp(ctx: Context) {
     if (!request.headers.origin || !ownOrigins.includes(request.headers.origin)) throw new HttpError(403, "bad_origin", "This request came from another website");
   });
 
-  app.setErrorHandler((error: FastifyError | HttpError, _request, reply) => {
+  app.setErrorHandler((error: FastifyError | HttpError, request, reply) => {
     if (error instanceof HttpError) return reply.status(error.status).send({ error: { code: error.code, message: error.message } });
     const status = error.statusCode ?? 500;
     if (status < 500) return reply.status(status).send({ error: { code: status === 429 ? "slow_down" : "invalid", message: status === 429 ? "Too many requests. Wait a minute, then try again" : error.message } });
-    console.error(error);
+    // The pattern and not the address, which can hold a ticket or a link's secret.
+    void ctx.alert(`${request.method} ${request.routeOptions.url ?? "unknown page"}`, error);
     return reply.status(500).send({ error: { code: "server", message: "Something went wrong on our side. Try again" } });
   });
   app.setNotFoundHandler((_request, reply) => reply.status(404).send({ error: { code: "not_found", message: "Not found" } }));
@@ -42,6 +44,14 @@ export async function createApp(ctx: Context) {
   app.get("/healthz", async () => {
     await ctx.db.execute("select 1");
     return { ok: true };
+  });
+
+  // The two sites tell us here when a page could not be made. Both drop this header from what visitors send.
+  app.post("/api/internal/problem", async (request, reply) => {
+    if (request.headers["x-hiii-internal"] !== config.internalKey) throw notFound("Page");
+    const { site, path } = parse(z.object({ site: z.string().max(40), path: z.string().max(300) }), request.body);
+    void ctx.alert(site, new Error("A page could not be shown"), path);
+    return reply.status(202).send({ ok: true });
   });
 
   app.route({
@@ -63,6 +73,7 @@ export async function createApp(ctx: Context) {
           ...(request.method === "POST" ? { body: JSON.stringify(request.body ?? {}) } : {}),
         }),
       );
+      if (response.status >= 500) void ctx.alert("Accounts and sign-in", new Error(`Answered ${response.status}`), `${request.method} ${request.url.split("?")[0]}`);
       reply.status(response.status);
       response.headers.forEach((value, key) => key !== "set-cookie" && reply.header(key, value));
       const cookies = response.headers.getSetCookie();

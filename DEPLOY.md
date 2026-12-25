@@ -52,6 +52,22 @@ Apne computer par: project folder mein `.env` naam ki file banao, usme yahi do l
 
 Jis account par two-step sign-in on hai, woh Google se nahi, password aur code se sign in karta hai.
 
+## Sign-up par bot check (Turnstile)
+
+Iske bina bhi site chalti hai, par launch se pehle on karna achha hai.
+
+1. Cloudflare dashboard mein **Turnstile** kholo, "Add widget" dabao. Mode: **Managed**.
+2. Hostnames mein site aur Studio dono daalo: `hiiigames.example` aur `studio.hiiigames.example`.
+3. Site key aur secret key server ki `deploy/.env` mein `TURNSTILE_SITE_KEY` aur `TURNSTILE_SECRET` ke aage likho. Dono chahiye, ek se kaam nahi hoga.
+
+Apne computer par test karne ke liye alag widget banao jiska hostname `localhost` ho. Live widget mein `localhost` mat daalo.
+
+## Gadbad hone par email
+
+1. `deploy/.env` mein `ALERT_EMAIL` ke aage apna email likho. Server par kuch toota to mail aayegi, ek problem ki ghante mein ek hi mail.
+2. Server poora band ho jaye to woh khud mail nahi bhej sakta. Iske liye kisi uptime monitor (jaise UptimeRobot) mein yeh do address daalo: `https://hiiigames.example/` aur `https://api.hiiigames.example/healthz`.
+3. `CONTACT_EMAIL` mein woh mailbox likho jo tum sach mein padhte ho. Developers aur copyright claim karne wale hamari emails ka jawab wahin bhejte hain.
+
 ## 5. Server
 
 Server ke firewall mein sirf 22, 80 aur 443 khule rakho.
@@ -99,7 +115,8 @@ Studio mein two-step sign-in on karo. Review page pehle `REVIEW_USER` wala passw
 - [ ] Ek game kholo aur khelo, computer aur asli phone dono par
 - [ ] Studio se ek test ZIP daalo, review karo, live karo, phir suspend karo. Suspend ke baad 30 second mein band hona chahiye
 - [ ] Backup restore karke dekho (neeche)
-- [ ] Lawyer se developer agreement, privacy page aur player terms dekhwao
+- [ ] `/copyright` page se ek test claim bhejo aur Review page par use refuse karo. Dono mail aayi?
+- [ ] Lawyer se developer agreement, privacy page, copyright page aur player terms dekhwao
 
 ## Rozmarra
 
@@ -124,6 +141,8 @@ docker compose up -d api
 ```
 
 On hone ke baad ClamAV band pada ho to uploads bhi rukte hain. Bina jaanche koi file andar nahi jaati.
+
+**Copyright claim aaye:** sab admins ko mail jaati hai. Studio ke Review page par claim padho, game khelkar dekho, phir "Take the game down" ya "Refuse" dabao. Dono taraf mail apne aap jaati hai. Developer sahi nikle to usi page par "Restore" se game wapas aata hai.
 
 **Kuch gadbad ho:** `docker compose logs --tail 100 api`
 

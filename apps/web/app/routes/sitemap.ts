@@ -4,7 +4,7 @@ import { listGames } from "@/lib/games.server";
 
 /** Every public address, for search engines. */
 export async function loader() {
-  const paths = ["", "/developers", "/rules", "/privacy", ...CATEGORIES.map((c) => `/category/${c.id}`)];
+  const paths = ["", "/developers", "/rules", "/copyright", "/privacy", ...CATEGORIES.map((c) => `/category/${c.id}`)];
   for (let offset = 0; offset <= 5000; offset += 60) {
     const games = await listGames({ sort: "new", limit: "60", offset: String(offset) });
     paths.push(...games.map((g) => `/game/${g.slug}`));

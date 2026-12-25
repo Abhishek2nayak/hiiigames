@@ -9,6 +9,7 @@ x-addresses: &addresses
   GAMES_ORIGIN_TEMPLATE: https://{id}.${GAMES_HOST:?}
   CONTACT_EMAIL: ${CONTACT_EMAIL:-}
   GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
 
 x-service: &service
   restart: unless-stopped
@@ -36,6 +37,8 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:?}
       EMAIL_FROM: ${EMAIL_FROM:?}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
       STORAGE_URL: ${STORAGE_URL:?}
       STORAGE_KEY_ID: ${STORAGE_KEY_ID:?}
       STORAGE_SECRET: ${STORAGE_SECRET:?}
@@ -54,7 +57,7 @@ services:
     build: { context: .., target: studio }
     depends_on: { api: { condition: service_healthy } }
     # The review page is on, and the Caddyfile puts a second password in front of it.
-    environment: { <<: *addresses, ADMIN_ENABLED: "1" }
+    environment: { <<: *addresses, INTERNAL_KEY: "${INTERNAL_KEY:?}", ADMIN_ENABLED: "1" }
 
   # HTTPS certificates are fetched and renewed by itself.
   caddy:

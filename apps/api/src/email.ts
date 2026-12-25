@@ -46,7 +46,7 @@ export function createEmail(config: Config): SendEmail {
     const { plain, html } = render(email);
     // The same key on every attempt, so a retry never sends the message twice.
     const headers = { Authorization: `Bearer ${config.resendApiKey}`, "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() };
-    const body = JSON.stringify({ from: config.emailFrom, to, subject: email.subject, text: plain, html });
+    const body = JSON.stringify({ from: config.emailFrom, to, subject: email.subject, text: plain, html, ...(config.contactEmail ? { reply_to: config.contactEmail } : {}) });
     for (let attempt = 1; ; attempt++) {
       const response = await fetch("https://api.resend.com/emails", { method: "POST", headers, body, signal: AbortSignal.timeout(10_000) }).catch(() => null);
       if (response?.ok) return;

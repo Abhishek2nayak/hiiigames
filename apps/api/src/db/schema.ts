@@ -241,6 +241,24 @@ export const reports = pgTable(
   (t) => [index().on(t.resolvedAt, t.createdAt)],
 );
 
+/** Someone says a game uses their work without permission. Kept after the decision, as a record of it. */
+export const takedowns = pgTable(
+  "takedowns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    gameId: gameId(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    /** What was copied and where the original is, in their words. */
+    work: text("work").notNull(),
+    decision: text("decision", { enum: ["accepted", "refused"] }),
+    note: text("note").notNull().default(""),
+    decidedAt: time("decided_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.decidedAt, t.createdAt), index().on(t.gameId)],
+);
+
 export const auditLogs = pgTable("audit_logs", {
   id: uuid("id").primaryKey().defaultRandom(),
   actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),

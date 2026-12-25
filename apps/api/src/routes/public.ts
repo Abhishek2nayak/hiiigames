@@ -1,8 +1,8 @@
 import { and, desc, eq, gte, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { type Context, HttpError, currentUser, notFound, parse } from "../context.ts";
-import { CATEGORIES, games, plays, reports, studios, versions } from "../db/schema.ts";
+import { type Context, HttpError, currentUser, notFound, notify, parse } from "../context.ts";
+import { CATEGORIES, games, plays, reports, studios, takedowns, versions } from "../db/schema.ts";
 
 export const card = {
   id: games.id,
@@ -37,7 +37,7 @@ const listQuery = z.object({
 });
 
 export function publicRoutes(app: FastifyInstance, ctx: Context) {
-  const { db, storage } = ctx;
+  const { db, storage, sendEmail } = ctx;
 
   app.get("/games", async (request) => {
     const query = parse(listQuery, request.query);
@@ -129,4 +129,29 @@ export function publicRoutes(app: FastifyInstance, ctx: Context) {
       return reply.status(201).send({ ok: true });
     },
   );
+
+  app.post("/takedowns", { config: { rateLimit: { max: 5, timeWindow: "1 hour" } } }, async (request, reply) => {
+    const body = parse(z.object({
+      game: z.string().trim().max(300), name: z.string().trim().min(2).max(100), email: z.email().max(200),
+      work: z.string().trim().min(20, "Tell us a little more about your work and where we can see it").max(3000), truthful: z.literal(true),
+    }), request.body);
+    // The address of the game's page, or just the last part of it.
+    const slug = body.game.toLowerCase().match(/(?:^|\/game\/)([a-z0-9-]+)\/?(?:[?#].*)?$/)?.[1] ?? "";
+    const [game] = await db.select({ id: games.id, slug: games.slug, published: games.published }).from(games).where(and(eq(games.slug, slug), eq(games.status, "live")));
+    if (!game) throw new HttpError(404, "no_game", "We could not find that game. Copy the address from the game's page");
+    await db.insert(takedowns).values({ gameId: game.id, name: body.name, email: body.email, work: body.work });
+    const title = game.published?.title ?? game.slug;
+    // Goes to an address nobody confirmed, so it repeats nothing that was typed.
+    void sendEmail(body.email, {
+      subject: "We have your copyright claim",
+      text: [`Your claim about ${title} arrived. A person on our team will look at it and write to you with the result.`, "Answer this email if you want to add something."],
+      note: "If you did not send a claim, ignore this email.",
+    }).catch((error) => ctx.alert("The receipt for a copyright claim", error));
+    void notify(ctx, { role: "admin" }, {
+      subject: `Copyright claim: ${title}`,
+      text: [`${body.name} says this game uses their work without permission.`, body.work],
+      button: { label: "Open the review page", url: `${ctx.config.studioOrigin}/review` },
+    });
+    return reply.status(201).send({ ok: true });
+  });
 }

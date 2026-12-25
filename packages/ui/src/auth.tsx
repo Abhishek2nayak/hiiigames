@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { api, safePath } from "./client.ts";
+import { ApiError, api, safePath } from "./client.ts";
 import { Field, Narrow, Problem } from "./form.tsx";
 import { useAction } from "./hooks.tsx";
+import { PersonCheck } from "./person-check.tsx";
 
 type Step = "in" | "up" | "age" | "code" | "sent" | "forgot" | "forgot-sent";
 const values = (event: FormEvent<HTMLFormElement>) => {
@@ -26,11 +27,13 @@ const GoogleButton = ({ busy, onClick }: { busy: boolean; onClick: () => void })
   </button>
 );
 
-export function AuthForm({ privacyUrl, google = false }: { privacyUrl: string; google?: boolean }) {
+export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { privacyUrl: string; google?: boolean; /** Cloudflare's site key. Empty means sign-up has no check. */ turnstile?: string }) {
   const [params] = useSearchParams();
   const next = safePath(params.get("next"));
   const [step, setStep] = useState<Step>(params.has("new") || params.get("error") === "ADULTS_ONLY" ? "up" : "in");
   const [email, setEmail] = useState("");
+  const [person, setPerson] = useState("");
+  const [tries, setTries] = useState(0);
   const { busy, error, run } = useAction();
   // A full page load, so nothing from the signed-out state is kept.
   const done = () => location.assign(next);
@@ -132,7 +135,14 @@ export function AuthForm({ privacyUrl, google = false }: { privacyUrl: string; g
             if (signUp) {
               // Only the yes or no leaves the browser, never the year itself.
               const adult = isAdult(year);
-              await api("/auth/sign-up/email", { body: { email: to, password, name, adult, callbackURL: `${location.origin}/signin?next=${encodeURIComponent(next)}` } });
+              if (turnstile && !person) throw new ApiError(0, "unchecked", "Wait until the check above says you are a person, then try again");
+              try {
+                await api("/auth/sign-up/email", { body: { email: to, password, name, adult, callbackURL: `${location.origin}/signin?next=${encodeURIComponent(next)}` }, headers: turnstile ? { "x-captcha-response": person } : {} });
+              } catch (cause) {
+                setTries((n) => n + 1);
+                if (cause instanceof ApiError && cause.code === "VERIFICATION_FAILED") throw new ApiError(cause.status, cause.code, "We could not tell that you are a person. Try once more");
+                throw cause;
+              }
               return setStep("sent");
             }
             const result = await api<{ twoFactorRedirect?: boolean }>("/auth/sign-in/email", { body: { email: to, password } });
@@ -145,6 +155,7 @@ export function AuthForm({ privacyUrl, google = false }: { privacyUrl: string; g
         <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={email} required />
         <Field label="Password" name="password" type="password" autoComplete={signUp ? "new-password" : "current-password"} minLength={signUp ? 10 : undefined} required {...(signUp ? { hint: "At least 10 characters" } : {})} />
         {signUp && <Field label="Year of birth" name="year" type="number" inputMode="numeric" min={1900} max={new Date().getFullYear()} required hint="Accounts are for adults. We do not store the year" />}
+        {signUp && turnstile && <PersonCheck key={tries} siteKey={turnstile} action="signup" onAnswer={setPerson} />}
         <Problem>{error?.message}</Problem>
         <button className="btn btn-primary btn-large w-full" disabled={busy}>{signUp ? "Create account" : "Sign in"}</button>
       </form>

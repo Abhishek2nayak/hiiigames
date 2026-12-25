@@ -34,8 +34,16 @@ function toApi(req: IncomingMessage, res: ServerResponse) {
   req.pipe(upstream);
 }
 
+/** The API emails the team about it. The reason itself is in this server's log. */
+function tellApi(site: string, path: string) {
+  fetch(`${apiUrl()}/api/internal/problem`, {
+    method: "POST", signal: AbortSignal.timeout(5000), body: JSON.stringify({ site, path: path.slice(0, 300) }),
+    headers: { "Content-Type": "application/json", Origin: process.env.SITE_ORIGIN ?? "http://localhost:3000", "x-hiii-internal": process.env.INTERNAL_KEY ?? "local-internal-key" },
+  }).then((answer) => { if (!answer.ok) console.error(`The API did not take a problem report: ${answer.status}`); }, (error) => console.error("Problem report not sent", error));
+}
+
 /** The production server of one site: its files, its pages, and the way to the API. */
-export async function serve(root: string, { connect = [] }: { connect?: string[] } = {}) {
+export async function serve(root: string, { name, connect = [] }: { name: string; connect?: string[] }) {
   const build = await import(pathToFileURL(path.join(root, "build/server/index.js")).href);
   const pages = createRequestListener({ build, mode: "production" });
   const files = sirv(path.join(root, "build/client"), {
@@ -49,6 +57,8 @@ export async function serve(root: string, { connect = [] }: { connect?: string[]
     if (req.url?.startsWith("/api/")) return toApi(req, res);
     files(req, res, () => {
       res.setHeader("Cache-Control", "private, no-cache");
+      const path = (req.url ?? "/").split("?")[0]!;
+      res.on("finish", () => { if (res.statusCode >= 500) tellApi(name, path); });
       void pages(req, res);
     });
   });

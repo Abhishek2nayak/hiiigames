@@ -1,4 +1,5 @@
 import path from "node:path";
+import { createAlerts } from "./alerts.ts";
 import { createAuth } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Context } from "./context.ts";
@@ -11,5 +12,6 @@ export async function createContext(config: Config, inMemory = false): Promise<C
   const { db, close } = await openDatabase(config.databaseUrl, inMemory ? null : path.join(config.dataDir, "db"));
   const storage = new Storage(config);
   const sendEmail = createEmail(config);
-  return { config, db, storage, sendEmail, auth: createAuth(db, config, sendEmail), studioAuth: createAuth(db, config, sendEmail, config.studioOrigin), queue: createQueue(db, storage, config), close };
+  const alert = createAlerts(config, sendEmail);
+  return { config, db, storage, sendEmail, alert, auth: createAuth(db, config, sendEmail), studioAuth: createAuth(db, config, sendEmail, config.studioOrigin), queue: createQueue(db, storage, config, alert), close };
 }

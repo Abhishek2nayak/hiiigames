@@ -125,11 +125,22 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await shot(developer, "studio-mobile");
   expect(await developer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  // Switched off by an admin: gone at once from the games domain.
+  await player.goto(`${SITE}/copyright?game=mango-drop`);
+  await player.getByLabel("What was copied").fill("The mango drawings are mine.\nSee https://asha.example/mangoes");
+  await player.getByLabel("Your name").fill("Asha Rao");
+  await player.getByLabel("Email").fill("claims@example.com");
+  await player.getByRole("checkbox").check();
+  await player.getByRole("button", { name: "Send the claim" }).click();
+  await expect(player.getByText("Your claim is in.")).toBeVisible();
+
+  // Taken down after a copyright claim: gone at once from the games domain.
   await reviewer.reload();
   await expect(reviewer.getByText("Open reports: 1")).toBeVisible();
   reviewer.on("dialog", (dialog) => dialog.accept());
-  await reviewer.getByRole("listitem").filter({ hasText: "Mango Drop" }).getByRole("button", { name: "Suspend" }).click();
+  const claim = reviewer.getByRole("listitem").filter({ hasText: "The mango drawings are mine." });
+  await shot(reviewer, "studio-claims");
+  await claim.getByRole("button", { name: "Take the game down" }).click();
+  await expect(claim).toHaveCount(0);
   await expect(reviewer.getByText("Suspended")).toBeVisible();
   const page = await player.context().newPage();
   expect((await page.goto(`${gameUrl("mango-drop")}/`))?.status()).not.toBe(200);

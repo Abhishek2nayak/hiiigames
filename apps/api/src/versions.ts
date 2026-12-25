@@ -1,4 +1,5 @@
 import { and, eq, lt } from "drizzle-orm";
+import type { Alert } from "./alerts.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import { games, session, verification, versions } from "./db/schema.ts";
@@ -11,7 +12,7 @@ export const zipKey = (versionId: string) => `${versionId}.zip`;
 export const folderKey = (slug: string, versionId: string) => `games/${slug}/${versionId}`;
 
 /** Checks and unpacks one uploaded ZIP. Safe to run again after a crash. */
-export async function processVersion(db: Db, storage: Storage, clamav: string, versionId: string) {
+export async function processVersion(db: Db, storage: Storage, clamav: string, alert: Alert, versionId: string) {
   const [row] = await db
     .select({ slug: games.slug, previewId: versions.previewId })
     .from(versions)
@@ -30,7 +31,7 @@ export async function processVersion(db: Db, storage: Storage, clamav: string, v
     await storage.setRelease(row.previewId, { game: row.slug, version: versionId, status: "live" });
     await db.update(versions).set({ ...files, findings, status: "ready" }).where(eq(versions.id, versionId));
   } catch (error) {
-    if (!(error instanceof UploadError)) console.error(error);
+    if (!(error instanceof UploadError)) void alert("Checking an upload", error);
     await storage.removeFolder(folder).catch(console.error);
     const message = error instanceof UploadError ? error.message : "Something went wrong on our side. Upload the file again.";
     await db.update(versions).set({ status: "failed", findings: [{ level: "error", message }] }).where(eq(versions.id, versionId));
@@ -40,10 +41,10 @@ export async function processVersion(db: Db, storage: Storage, clamav: string, v
 }
 
 /** Runs uploads one at a time, so several large ZIPs cannot exhaust the server. */
-export function createQueue(db: Db, storage: Storage, { clamav }: Pick<Config, "clamav">) {
+export function createQueue(db: Db, storage: Storage, { clamav }: Pick<Config, "clamav">, alert: Alert) {
   let tail = Promise.resolve();
   const add = (versionId: string) => {
-    tail = tail.then(() => processVersion(db, storage, clamav, versionId)).catch(console.error);
+    tail = tail.then(() => processVersion(db, storage, clamav, alert, versionId)).catch((error) => alert("Checking an upload", error));
   };
   return {
     add,

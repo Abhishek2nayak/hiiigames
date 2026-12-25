@@ -9,14 +9,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown; keepalive?: boolean } = {}): Promise<T> {
-  const { method = options.body === undefined ? "GET" : "POST", body, keepalive = false } = options;
+export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown; keepalive?: boolean; headers?: Record<string, string> } = {}): Promise<T> {
+  const { method = options.body === undefined ? "GET" : "POST", body, keepalive = false, headers = {} } = options;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       keepalive,
-      ...(body instanceof Blob ? { body, headers: { "Content-Type": body.type } } : body !== undefined ? { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } } : {}),
+      ...(body instanceof Blob ? { body, headers: { ...headers, "Content-Type": body.type } } : body !== undefined ? { body: JSON.stringify(body), headers: { ...headers, "Content-Type": "application/json" } } : { headers }),
     });
   } catch {
     throw new ApiError(0, "offline", "Could not reach hiiigames. Check your connection");

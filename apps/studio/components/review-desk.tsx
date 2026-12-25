@@ -12,6 +12,7 @@ import { Thumb } from "./thumb";
 type Data = {
   queue: { id: string; number: number; notes: string; submittedAt: string; findings: Finding[]; bytes: number; fileCount: number; details: Details; slug: string; studio: string; isUpdate: boolean; previewOrigin: string }[];
   reports: { id: string; reason: string; details: string; createdAt: string; gameId: string; slug: string }[];
+  claims: { id: string; name: string; email: string; work: string; createdAt: string; slug: string; status: GameStatus; studio: string; earlier: number }[];
   games: { id: string; slug: string; title: string; status: GameStatus; featured: boolean; plays: number; studio: string }[];
   log: { id: string; action: string; target: string; createdAt: string; actor: string | null }[];
 };
@@ -69,6 +70,35 @@ export function ReviewDesk() {
             <li key={r.id} className="flex flex-wrap items-start gap-4 py-3">
               <div className="min-w-0 flex-1"><p><span className="font-semibold">{r.slug}</span>, {r.reason}</p><p className="break-words whitespace-pre-line text-soft">{r.details || "No details given"}</p><p className="text-sm text-muted">{time(r.createdAt)}</p></div>
               <button type="button" className="btn btn-small" disabled={busy} onClick={() => post(`reports/${r.id}/resolve`)}>Mark as handled</button>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title={`Copyright claims: ${data.claims.length}`}>
+        {!data.claims.length && <p className="text-soft">No open claims.</p>}
+        <ul className="space-y-4">
+          {data.claims.map((c) => (
+            <li key={c.id} className="panel grid gap-6 lg:grid-cols-[1fr_320px]">
+              <div className="min-w-0">
+                <h3 className="text-2xl">{c.slug}</h3>
+                <p className="text-soft">{c.studio}{c.earlier > 0 && <span className="font-semibold text-bad">, {c.earlier} earlier {c.earlier === 1 ? "claim" : "claims"} accepted</span>}</p>
+                <p className="mt-4 break-words whitespace-pre-line">{c.work}</p>
+                <p className="mt-3 text-sm break-words text-muted">{c.name}, {c.email}, {time(c.createdAt)}</p>
+                {c.status === "suspended" && <p className="mt-2 text-sm text-muted">This game is already switched off.</p>}
+              </div>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const form = Object.fromEntries(new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter));
+                if (form.decision === "accepted" && !confirm(`Take ${c.slug} down? It goes offline at once.`)) return;
+                void post(`takedowns/${c.id}`, form);
+              }}>
+                <label className="block"><span className="font-semibold">Note</span><textarea name="note" rows={4} maxLength={2000} className="field mt-1.5" /></label>
+                <p className="mt-1 text-sm text-muted">Needed when you refuse. After a takedown, the developer reads it too</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button name="decision" value="accepted" className="btn text-bad" disabled={busy}>Take the game down</button>
+                  <button name="decision" value="refused" className="btn" disabled={busy}>Refuse</button>
+                </div>
+              </form>
             </li>
           ))}
         </ul>

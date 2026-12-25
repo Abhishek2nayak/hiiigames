@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { FastifyRequest } from "fastify";
 import type { z } from "zod";
+import type { Alert } from "./alerts.ts";
 import type { Auth } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
@@ -17,6 +18,7 @@ export type Context = {
   studioAuth: Auth;
   storage: Storage;
   sendEmail: SendEmail;
+  alert: Alert;
   queue: ReturnType<typeof createQueue>;
 };
 

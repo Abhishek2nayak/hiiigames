@@ -16,6 +16,7 @@ export const loader = () => ({
   siteOrigin: process.env.SITE_ORIGIN ?? "http://localhost:3000",
   reviews: adminEnabled(),
   google: Boolean(process.env.GOOGLE_CLIENT_ID),
+  turnstile: process.env.TURNSTILE_SITE_KEY ?? "",
   welcome: existsSync("public/assets/welcome.webp") ? "/assets/welcome.webp" : null,
 });
 

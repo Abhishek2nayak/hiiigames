@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Head } from "@/components/head";
 import { Prose } from "@/components/prose";
 
@@ -23,6 +24,7 @@ export default function RulesPage() {
       </ul>
       <h2>If something is wrong</h2>
       <p>Use the flag under any game to report it. A person looks at every report. We can switch a game off at once while we check, and the developer sees that in the Studio.</p>
+      <p>Does a game use your own work without permission? Send a <Link to="/copyright" className="font-semibold text-text underline underline-offset-4">copyright claim</Link>.</p>
     </Prose>
   );
 }

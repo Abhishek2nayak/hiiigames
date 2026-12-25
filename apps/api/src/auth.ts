@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, getOAuthState } from "better-auth/api";
+import { captcha } from "better-auth/plugins/captcha";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { eq } from "drizzle-orm";
 import type { Config } from "./config.ts";
@@ -95,7 +96,14 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
       // Fastify works out the address (see trustedProxies) and passes it on in this header.
       ipAddress: { ipAddressHeaders: ["x-hiii-client-ip"] },
     },
-    plugins: [twoFactor({ issuer: "hiiigames" })],
+    plugins: [
+      twoFactor({ issuer: "hiiigames" }),
+      // Google checks its own visitors, so only the email form needs this.
+      ...(config.turnstileSiteKey && config.turnstileSecret ? [captcha({
+        provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: ["/sign-up/email"],
+        expectedAction: "signup", allowedHostnames: [config.siteOrigin, config.studioOrigin].map((o) => new URL(o).hostname),
+      })] : []),
+    ],
     telemetry: { enabled: false },
   });
 }

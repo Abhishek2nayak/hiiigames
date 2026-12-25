@@ -83,7 +83,7 @@ test("a sign-in form sent too early never puts the password into the address", a
 
 test("every page fits the screen", async ({ page }) => {
   const problems = watch(page);
-  for (const path of ["/", "/category/puzzle", "/category/racing", "/search?q=tea", "/studio/hiiigames", "/library", "/signin", "/developers", "/rules", "/privacy"]) {
+  for (const path of ["/", "/category/puzzle", "/category/racing", "/search?q=tea", "/studio/hiiigames", "/library", "/signin", "/developers", "/rules", "/copyright?game=tea-stop", "/privacy"]) {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     expect.soft(await fits(page), path).toBe(true);
@@ -97,6 +97,22 @@ test("search finds a game by name", async ({ page }) => {
   await page.getByRole("searchbox").press("Enter");
   await expect(page.getByRole("heading", { name: 'Results for "kite"' })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: /Kite Fight/ })).toBeVisible();
+});
+
+test("someone whose work was copied can send a claim", async ({ page }, { project }) => {
+  test.skip(project.name === "mobile", "The other run already sent it");
+  const problems = watch(page);
+  await page.goto("/game/carrom");
+  await page.getByRole("button", { name: "Report a problem" }).click();
+  await page.getByRole("link", { name: "copyright claim" }).click();
+  await expect(page.getByLabel("Address of the game")).toHaveValue(/\/game\/carrom$/);
+  await page.getByLabel("What was copied").fill("The board is my drawing, first shown on my own site.");
+  await page.getByLabel("Your name").fill("Asha Rao");
+  await page.getByLabel("Email").fill("asha@example.com");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Send the claim" }).click();
+  await expect(page.getByText("Your claim is in.")).toBeVisible();
+  expect(problems).toEqual([]);
 });
 
 test("unknown games show the not found page", async ({ page }) => {

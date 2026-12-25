@@ -1,15 +1,18 @@
+/** Cloudflare's check on the sign-up form, only while it is on. */
+const check = () => (process.env.TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "");
+
 /** Sent with every page and file. `games` and `connect` are the other origins a site may use. */
 export function securityHeaders({ games, connect = [], dev = false }: { games: string; connect?: string[]; dev?: boolean }): Record<string, string> {
   const csp = [
     "default-src 'self'",
     // React Router puts the page's data in inline scripts.
-    "script-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'unsafe-inline'${check()}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src ${["'self'", ...connect, ...(dev ? ["ws:"] : [])].join(" ")}`,
     // Also stops a game from sending its own frame to some other website.
-    `frame-src ${games}`,
+    `frame-src ${games}${check()}`,
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
