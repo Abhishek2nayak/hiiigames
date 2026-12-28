@@ -50,7 +50,7 @@ const pictures: Record<string, string> = {};
 const publicFolder = path.join(root, "apps/web/public");
 for (const file of await files(path.join(publicFolder, "assets"))) {
   const name = path.relative(path.join(publicFolder, "assets"), file).replaceAll("\\", "/");
-  const match = /^(.+)\.(webp|png|jpe?g|avif)$/i.exec(name);
+  const match = /^(.+)\.(webp|png|jpe?g|avif|webm)$/i.exec(name);
   if (match) pictures[match[1]!] = `/assets/${name}`;
 }
 await writeFile(path.join(output, "pictures.json"), JSON.stringify(pictures));
