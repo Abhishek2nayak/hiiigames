@@ -181,6 +181,18 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await expect.poll(async () => (await page.goto(`${gameUrl("mango-drop")}/`))?.status(), { timeout: 40_000 }).not.toBe(200);
 });
 
+test("signing in without an account leads to making one", async ({ page }) => {
+  await page.goto(`${STUDIO}/signin`);
+  await page.getByLabel("Email").fill("nobody@example.com");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect.poll(async () => (await mails("nobody@example.com")).length).toBe(1);
+  await page.getByLabel("Code").fill((await mails("nobody@example.com"))[0]!.slice(0, 6));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("There is no account for nobody@example.com yet.")).toBeVisible();
+  await expect(page.getByLabel("Year of birth")).toBeVisible();
+});
+
 test("saves follow a signed-in player to another device", async ({ browser }) => {
   test.setTimeout(60_000);
   const laptop = await (await browser.newContext()).newPage();

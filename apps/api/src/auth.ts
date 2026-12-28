@@ -64,7 +64,8 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
     user: {
       additionalFields: {
         role: { type: "string", input: false, defaultValue: "player" },
-        adult: { type: "boolean", required: true, input: true },
+        // Checked by the hook below, whose answer the sign-in form understands. The library would only say "adult is required".
+        adult: { type: "boolean", required: false, input: true },
       },
       deleteUser: {
         enabled: true,

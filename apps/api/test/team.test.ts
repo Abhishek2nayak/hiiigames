@@ -62,6 +62,14 @@ test("a role waits for somebody without an account, and removing them before tha
   expect((await (await s.signIn("nobody@example.com")).post("/v1/studio", { name: "Nobody", agree: true })).status).toBe(403);
 });
 
+test("signing in without an account says so, in a way the form understands", async () => {
+  const b = s.browser(), email = "typo@example.com";
+  await b.post("/auth/email-otp/send-verification-otp", { email, type: "sign-in" });
+  const answer = await b.post("/auth/sign-in/email-otp", { email, otp: s.code(email) });
+  expect([answer.status, answer.json.code]).toEqual([400, "ADULTS_ONLY"]);
+  expect(await role(email)).toBeUndefined();
+});
+
 test("an account from before the setting becomes the owner's at the next sign-in", async () => {
   await s.ctx.db.update(user).set({ role: "player", twoFactorEnabled: false }).where(eq(user.email, "owner@example.com"));
   await s.signIn("owner@example.com");
