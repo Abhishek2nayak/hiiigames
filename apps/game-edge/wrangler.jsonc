@@ -1,11 +1,14 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "hiii-game-edge",
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hiii-play",
   "main": "src/worker.ts",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-12-26",
+  "observability": { "enabled": true },
   "workers_dev": false,
-  "vars": { "SITE_ORIGINS": "https://hiiigames.com https://studio.hiiigames.com" },
-  "r2_buckets": [{ "binding": "GAMES", "bucket_name": "hiii-games-approved" }]
-  // Add the route once the separate games domain is bought:
+  // Until there is a domain for games, each game has an address of this kind: <game>-hiii-play.<account>.workers.dev
+  "preview_urls": true,
+  // Only the checked files. This Worker must never be able to read the bucket with new uploads.
+  "r2_buckets": [{ "binding": "GAMES", "bucket_name": "hiii-delivery" }]
+  // With a separate domain for games:
   // "routes": [{ "pattern": "*.GAMES-DOMAIN/*", "zone_name": "GAMES-DOMAIN" }]
 }

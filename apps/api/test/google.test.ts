@@ -1,10 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { config } from "../src/config.ts";
 import { account, user } from "../src/db/schema.ts";
-import { PASSWORD, startServer } from "./helpers.ts";
+import { type Server, config, startServer } from "./helpers.ts";
 
-let s: Awaited<ReturnType<typeof startServer>>;
+let s: Server;
 /** Who Google says is signing in. */
 let person = { sub: "", email: "", name: "" };
 beforeAll(async () => {
@@ -24,11 +23,10 @@ afterAll(async () => { vi.unstubAllGlobals(); await s.stop(); });
 async function withGoogle(who: typeof person, { adult = false, origin = config.siteOrigin } = {}) {
   person = who;
   const b = s.browser(origin);
-  const host = { host: new URL(origin).host };
-  const start = await b.call("POST", "/auth/sign-in/social", { provider: "google", callbackURL: `${origin}/library`, errorCallbackURL: `${origin}/signin`, ...(adult ? { additionalData: { adult } } : {}) }, host);
+  const start = await b.call("POST", "/auth/sign-in/social", { provider: "google", callbackURL: `${origin}/library`, errorCallbackURL: `${origin}/signin`, ...(adult ? { additionalData: { adult } } : {}) });
   const google = new URL(start.json.url);
-  const back = await b.call("GET", `/auth/callback/google?code=abc&state=${google.searchParams.get("state")}`, undefined, host);
-  return { b, redirect: google.searchParams.get("redirect_uri"), to: String(back.headers.location), me: (await b.get("/auth/get-session")).json?.user ?? null };
+  const back = await b.call("GET", `/auth/callback/google?code=abc&state=${google.searchParams.get("state")}`);
+  return { b, redirect: google.searchParams.get("redirect_uri"), to: String(back.headers.get("location")), me: (await b.get("/auth/get-session")).json?.user ?? null };
 }
 const find = (email: string) => s.ctx.db.query.user.findFirst({ where: eq(user.email, email) });
 
@@ -50,18 +48,18 @@ test("a new account needs the age question, also with Google", async () => {
 });
 
 test("Google opens an existing confirmed account, but never one that nobody confirmed", async () => {
-  await s.signUp("ravi@example.com");
+  await s.signIn("ravi@example.com");
   expect((await withGoogle({ sub: "2", email: "ravi@example.com", name: "Ravi" })).me).toMatchObject({ email: "ravi@example.com" });
 
-  // Someone else could have made this account and be waiting for its owner.
-  await s.browser().post("/auth/sign-up/email", { email: "zoe@example.com", password: PASSWORD, name: "Not Zoe", adult: true });
+  // Codes and Google both confirm the address first, so no such account should exist. If one ever does, it stays closed.
+  await s.ctx.db.insert(user).values({ id: "zoe", email: "zoe@example.com", name: "Not Zoe", adult: true });
   const zoe = await withGoogle({ sub: "3", email: "zoe@example.com", name: "Zoe" }, { adult: true });
   expect(zoe.to).toContain("error=account_not_linked");
   expect(zoe.me).toBeNull();
 });
 
 test("Google is no way around two-step sign-in", async () => {
-  await s.enableTwoFactor(await s.signUp("dev@example.com"));
+  await s.enableTwoFactor(await s.signIn("dev@example.com"));
   const dev = await withGoogle({ sub: "4", email: "dev@example.com", name: "Dev" });
   expect(dev.to).toContain("error=TWO_STEP_ACCOUNT");
   expect(dev.me).toBeNull();

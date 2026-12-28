@@ -19,8 +19,11 @@ function trace(error: unknown) {
 
 export type Alert = (where: string, error: unknown, example?: string) => Promise<void>;
 
-/** Logs a problem and emails it to the team. The same problem is sent once an hour, with a count of what came in between. */
-export function createAlerts({ alertEmail, siteOrigin }: Pick<Config, "alertEmail" | "siteOrigin">, sendEmail: SendEmail, now = Date.now): Alert {
+/**
+ * Logs a problem and emails it to the team. The same problem is sent once an hour, with a count of what came in between.
+ * Cloudflare runs many copies of this Worker. `first` asks the database whether another copy was quicker.
+ */
+export function createAlerts({ alertEmail, siteOrigin }: Pick<Config, "alertEmail" | "siteOrigin">, sendEmail: SendEmail, first: (problem: string) => Promise<boolean> = async () => true, now = Date.now): Alert {
   const known = new Map<string, { quietUntil: number; missed: number }>();
   return async (where, error, example) => {
     console.error(where, error);
@@ -34,11 +37,13 @@ export function createAlerts({ alertEmail, siteOrigin }: Pick<Config, "alertEmai
     for (const [old, { quietUntil }] of known) if (quietUntil < now() - 24 * HOUR) known.delete(old);
     const state = { quietUntil: now() + HOUR, missed: 0 };
     known.set(key, state);
+    // The database itself can be what is broken. Then one email too many is better than none.
+    if (!(await first(key).catch(() => true))) return;
     try {
       await sendEmail(alertEmail, {
         subject: `Something broke: ${where}`,
         text: [problem, ...(example ? [`For example: ${example}`] : []), ...(before?.missed ? [`It happened ${before.missed} more times since the last email about it.`] : []), ...(trace(error) ? [trace(error)] : [])],
-        note: `From ${siteOrigin}. The same problem is sent at most once an hour. The server's log has the rest.`,
+        note: `From ${siteOrigin}. The same problem is sent at most once an hour. The log in the Cloudflare dashboard has the rest.`,
       });
     } catch (cause) {
       console.error("Alert not sent", cause);

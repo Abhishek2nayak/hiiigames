@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hiii-web",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": ["nodejs_compat"],
+  // Pages that are the same for everyone are made once and kept. lib/shared-pages.ts says which.
+  "cache": { "enabled": true },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false,
+  // Files are answered by Cloudflare itself and cost none of the free requests.
+  "assets": { "directory": "build/client" },
+  "services": [{ "binding": "API", "service": "hiii-api" }]
+}

@@ -1,31 +1,24 @@
 import { sql } from "drizzle-orm";
-import {
-  boolean,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  primaryKey,
-  smallint,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
-const time = (name: string) => timestamp(name, { withTimezone: true });
-const createdAt = () => time("created_at").notNull().defaultNow();
+/** Milliseconds, so two things in the same second keep their order. */
+const time = (name: string) => integer(name, { mode: "timestamp_ms" });
+const now = sql`(cast(unixepoch('subsec') * 1000 as integer))`;
+const createdAt = () => time("created_at").notNull().default(now);
+const boolean = (name: string) => integer(name, { mode: "boolean" });
+const json = (name: string) => text(name, { mode: "json" });
+const id = () => text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
 
 // ---- Accounts. Column set required by Better Auth, plus `role` and `adult`.
 
-export const user = pgTable("user", {
+export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   createdAt: createdAt(),
-  updatedAt: time("updated_at").notNull().defaultNow(),
+  updatedAt: time("updated_at").notNull().default(now),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
   role: text("role", { enum: ["player", "admin"] }).notNull().default("player"),
   adult: boolean("adult").notNull(),
@@ -33,22 +26,22 @@ export const user = pgTable("user", {
 
 const userId = () => text("user_id").notNull().references(() => user.id, { onDelete: "cascade" });
 
-export const session = pgTable(
+export const session = sqliteTable(
   "session",
   {
     id: text("id").primaryKey(),
     expiresAt: time("expires_at").notNull(),
     token: text("token").notNull().unique(),
     createdAt: createdAt(),
-    updatedAt: time("updated_at").notNull().defaultNow(),
+    updatedAt: time("updated_at").notNull().default(now),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
     userId: userId(),
   },
-  (t) => [index().on(t.userId)],
+  (t) => [index("session_user_id").on(t.userId)],
 );
 
-export const account = pgTable(
+export const account = sqliteTable(
   "account",
   {
     id: text("id").primaryKey(),
@@ -63,12 +56,12 @@ export const account = pgTable(
     scope: text("scope"),
     password: text("password"),
     createdAt: createdAt(),
-    updatedAt: time("updated_at").notNull().defaultNow(),
+    updatedAt: time("updated_at").notNull().default(now),
   },
-  (t) => [index().on(t.userId)],
+  (t) => [index("account_user_id").on(t.userId)],
 );
 
-export const verification = pgTable(
+export const verification = sqliteTable(
   "verification",
   {
     id: text("id").primaryKey(),
@@ -76,12 +69,12 @@ export const verification = pgTable(
     value: text("value").notNull(),
     expiresAt: time("expires_at").notNull(),
     createdAt: createdAt(),
-    updatedAt: time("updated_at").notNull().defaultNow(),
+    updatedAt: time("updated_at").notNull().default(now),
   },
-  (t) => [index().on(t.identifier)],
+  (t) => [index("verification_identifier").on(t.identifier)],
 );
 
-export const twoFactor = pgTable(
+export const twoFactor = sqliteTable(
   "two_factor",
   {
     id: text("id").primaryKey(),
@@ -92,13 +85,13 @@ export const twoFactor = pgTable(
     failedVerificationCount: integer("failed_verification_count").default(0),
     lockedUntil: time("locked_until"),
   },
-  (t) => [index().on(t.userId)],
+  (t) => [index("two_factor_user_id").on(t.userId)],
 );
 
 // ---- Developers and games
 
-export const studios = pgTable("studios", {
-  id: uuid("id").primaryKey().defaultRandom(),
+export const studios = sqliteTable("studios", {
+  id: id(),
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
   /** One studio per account for now. A studio with games keeps its owner account alive. */
@@ -119,79 +112,103 @@ export type GameDetails = {
   cover: string | null;
 };
 
-export const games = pgTable(
+export type Typical = { phoneMs: number | null; computerMs: number | null; loadMs: number | null; seconds: number | null };
+
+export const games = sqliteTable(
   "games",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: id(),
     /** Also the game's subdomain, where players' saves live. Never changes. */
     slug: text("slug").notNull().unique(),
-    studioId: uuid("studio_id").notNull().references(() => studios.id),
+    studioId: text("studio_id").notNull().references(() => studios.id),
     status: text("status", { enum: ["draft", "live", "unpublished", "suspended"] }).notNull().default("draft"),
     /** What the developer is editing. */
-    draft: jsonb("draft").$type<GameDetails>().notNull(),
+    draft: json("draft").$type<GameDetails>().notNull(),
     /** What players see. Only a review copies `draft` here, so a live page cannot be changed unseen. */
-    published: jsonb("published").$type<GameDetails>(),
-    liveVersionId: uuid("live_version_id"),
+    published: json("published").$type<GameDetails>(),
+    liveVersionId: text("live_version_id"),
+    /** Set together with a change of status or version, until the games Worker's own record says the same. */
+    releasePending: boolean("release_pending").notNull().default(false),
     featured: boolean("featured").notNull().default(false),
     plays: integer("plays").notNull().default(0),
     likes: integer("likes").notNull().default(0),
     dislikes: integer("dislikes").notNull().default(0),
+    /** Medians of the last 28 days, worked out once a night instead of on every visit. */
+    typical: json("typical").$type<Typical>(),
     publishedAt: time("published_at"),
     createdAt: createdAt(),
   },
   (t) => [
-    index().on(t.studioId),
-    index("games_live_popular").on(t.plays.desc(), t.id).where(sql`${t.status} = 'live'`),
-    index("games_live_new").on(t.publishedAt.desc(), t.id).where(sql`${t.status} = 'live'`),
+    index("games_studio_id").on(t.studioId),
+    index("games_live_popular").on(sql`${t.plays} desc`, t.id).where(sql`${t.status} = 'live'`),
+    index("games_live_new").on(sql`${t.publishedAt} desc`, t.id).where(sql`${t.status} = 'live'`),
   ],
 );
 
 export type Finding = { level: "error" | "warning" | "pass"; message: string };
 
-export const versions = pgTable(
+export const versions = sqliteTable(
   "game_versions",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    gameId: uuid("game_id").notNull().references(() => games.id),
+    id: id(),
+    gameId: text("game_id").notNull().references(() => games.id),
     number: integer("number").notNull(),
     status: text("status", {
-      enum: ["uploading", "processing", "failed", "ready", "in_review", "changes_requested", "rejected", "approved"],
+      enum: ["uploading", "waiting_for_checks", "checking", "failed", "ready", "in_review", "changes_requested", "rejected", "approved"],
     }).notNull(),
     notes: text("notes").notNull().default(""),
     /** Unguessable subdomain for testing before approval. */
     previewId: text("preview_id").notNull().unique(),
-    /** Hash of every file. Checked again on approval, so what was reviewed is what goes live. */
+    /** Over every file name and its checksum in R2. Compared again on approval, so what was reviewed is what goes live. Null when there are no files. */
     filesHash: text("files_hash"),
     bytes: integer("bytes"),
     fileCount: integer("file_count"),
-    findings: jsonb("findings").$type<Finding[]>().notNull().default([]),
+    findings: json("findings").$type<Finding[]>().notNull().default([]),
     submittedAt: time("submitted_at"),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex().on(t.gameId, t.number), index().on(t.status, t.submittedAt)],
+  (t) => [
+    uniqueIndex("game_versions_game_id_number").on(t.gameId, t.number),
+    uniqueIndex("one_review_per_game").on(t.gameId).where(sql`${t.status} = 'in_review'`),
+    index("game_versions_status_submitted_at").on(t.status, t.submittedAt),
+  ],
 );
 
-export const reviews = pgTable(
+/** One row per ZIP that still has to be checked. It goes away with the result, so what is in here is the queue. */
+export const jobs = sqliteTable("jobs", {
+  versionId: text("version_id").primaryKey().references(() => versions.id, { onDelete: "cascade" }),
+  /** The secret of whoever has the job now. A new one per try, so a processor that was given up on can change nothing. */
+  token: text("token"),
+  worker: text("worker"),
+  /** Until then nobody else may take it. Null or past means it is free. */
+  leaseUntil: time("lease_until"),
+  attempts: integer("attempts").notNull().default(0),
+  stage: text("stage").notNull().default("waiting"),
+  lastError: text("last_error"),
+  createdAt: createdAt(),
+});
+
+export const reviews = sqliteTable(
   "reviews",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    versionId: uuid("version_id").notNull().references(() => versions.id),
+    id: id(),
+    versionId: text("version_id").notNull().references(() => versions.id),
     reviewerId: text("reviewer_id").references(() => user.id, { onDelete: "set null" }),
     decision: text("decision", { enum: ["approved", "changes_requested", "rejected"] }).notNull(),
     note: text("note").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.versionId)],
+  (t) => [index("reviews_version_id").on(t.versionId)],
 );
 
 // ---- Players
 
-const gameId = () => uuid("game_id").notNull().references(() => games.id, { onDelete: "cascade" });
+const gameId = () => text("game_id").notNull().references(() => games.id, { onDelete: "cascade" });
 
-export const plays = pgTable(
+export const plays = sqliteTable(
   "plays",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: id(),
     gameId: gameId(),
     /** Null for guests, about whom nothing else is stored. */
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
@@ -202,50 +219,64 @@ export const plays = pgTable(
     loadMs: integer("load_ms"),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.gameId, t.createdAt), index().on(t.userId, t.createdAt)],
+  // Guests are most of the plays, and every index entry costs one of the day's writes.
+  (t) => [index("plays_game_id_created_at").on(t.gameId, t.createdAt), index("plays_of_user").on(t.userId, t.createdAt).where(sql`${t.userId} is not null`)],
 );
 
-export const ratings = pgTable(
+/** Finished days, one row per game. These stay after the single plays are gone. */
+export const playDays = sqliteTable(
+  "play_days",
+  {
+    gameId: gameId(),
+    day: text("day").notNull(),
+    plays: integer("plays").notNull(),
+    loaded: integer("loaded").notNull(),
+    mobile: integer("mobile").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.day] })],
+);
+
+export const ratings = sqliteTable(
   "ratings",
-  { userId: userId(), gameId: gameId(), value: smallint("value").notNull(), createdAt: createdAt() },
+  { userId: userId(), gameId: gameId(), value: integer("value").notNull(), createdAt: createdAt() },
   (t) => [primaryKey({ columns: [t.userId, t.gameId] })],
 );
 
-export const favourites = pgTable(
+export const favourites = sqliteTable(
   "favourites",
   { userId: userId(), gameId: gameId(), createdAt: createdAt() },
   (t) => [primaryKey({ columns: [t.userId, t.gameId] })],
 );
 
-export const saves = pgTable(
+export const saves = sqliteTable(
   "game_saves",
   {
     userId: userId(),
     gameId: gameId(),
-    data: jsonb("data").$type<Record<string, unknown>>().notNull(),
-    updatedAt: time("updated_at").notNull().defaultNow(),
+    data: json("data").$type<Record<string, unknown>>().notNull(),
+    updatedAt: time("updated_at").notNull().default(now),
   },
   (t) => [primaryKey({ columns: [t.userId, t.gameId] })],
 );
 
-export const reports = pgTable(
+export const reports = sqliteTable(
   "reports",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: id(),
     gameId: gameId(),
     reason: text("reason", { enum: ["broken", "inappropriate", "copyright", "privacy", "other"] }).notNull(),
     details: text("details").notNull().default(""),
     resolvedAt: time("resolved_at"),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.resolvedAt, t.createdAt)],
+  (t) => [index("reports_resolved_at_created_at").on(t.resolvedAt, t.createdAt)],
 );
 
 /** Someone says a game uses their work without permission. Kept after the decision, as a record of it. */
-export const takedowns = pgTable(
+export const takedowns = sqliteTable(
   "takedowns",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: id(),
     gameId: gameId(),
     name: text("name").notNull(),
     email: text("email").notNull(),
@@ -256,14 +287,22 @@ export const takedowns = pgTable(
     decidedAt: time("decided_at"),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.decidedAt, t.createdAt), index().on(t.gameId)],
+  (t) => [index("takedowns_decided_at_created_at").on(t.decidedAt, t.createdAt), index("takedowns_game_id").on(t.gameId)],
 );
 
-export const auditLogs = pgTable("audit_logs", {
-  id: uuid("id").primaryKey().defaultRandom(),
+export const auditLogs = sqliteTable("audit_logs", {
+  id: id(),
   actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
   action: text("action").notNull(),
   target: text("target").notNull(),
-  details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+  details: json("details").$type<Record<string, unknown>>().notNull().default({}),
   createdAt: createdAt(),
+});
+
+/** Counters for rare things, such as reports or sign-in codes. Busy routes use Cloudflare's own limiter, which writes nothing here. */
+export const limits = sqliteTable("limits", {
+  /** What is counted and a hash of who did it. */
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetsAt: time("resets_at").notNull(),
 });

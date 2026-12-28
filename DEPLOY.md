@@ -1,155 +1,132 @@
 # Online kaise daalna hai
 
-Ek Linux server par API, database, player site aur Studio chalte hain. Games alag domain par Cloudflare se chalte hain, taaki koi kharab game player ke account tak na pahunche.
+Sab kuch Cloudflare par chalta hai. Server ya domain kharidna zaroori nahi. Sirf ek program tumhare apne computer par chalta hai: woh naye uploads check karta hai.
 
 ```text
-player  ->  hiiigames.example         (tumhara server)
-        ->  <game>.games.example      (Cloudflare Worker  ->  R2 storage)
-developer -> studio.hiiigames.example (tumhara server)
+player    ->  hiii-web     (player site)  ─┐
+developer ->  hiii-studio  (Studio)       ─┴─>  hiii-api  ->  D1 database
+                                                          ->  R2: quarantine (bina check ki ZIP)
+player    ->  hiii-play    (games)        ───>  R2: delivery (sirf check ki hui files)
+
+tumhara computer: pnpm processor run  ->  ZIP download, virus scan, check, unpack  ->  delivery
 ```
 
-## 1. Yeh accounts chahiye
+Abhi jo site live hai (`hiii-games`) woh alag hai, bina accounts ke. Uske baare mein: [deploy/cloudflare/README.md](deploy/cloudflare/README.md). Yeh naya platform uske saath-saath chal sakta hai.
 
-| Kya | Kis liye |
-|---|---|
-| Do alag domain | Ek site ke liye, ek sirf games ke liye. Subdomain nahi, poora alag domain |
-| Linux server, 4 GB RAM, Docker ke saath | Site, Studio, API aur database |
-| Cloudflare account | R2 storage (game files) aur Worker (games domain) |
-| Resend account | Emails: account confirm, password reset, review ka result |
-| Google Cloud account | "Continue with Google" button. Iske bina bhi site chalti hai |
-
-Sab par two-step sign-in on karo.
-
-## 2. Domains
-
-Site wale domain par teen `A` record banao, teeno tumhare server ke IP par: `@`, `studio`, `api`.
-Agar DNS Cloudflare par hai to inhe **DNS only** (grey cloud) rakho. Warna server ko har player ka IP Cloudflare ka dikhega aur limits galat lagengi.
-
-Games wala domain Cloudflare mein add karo, aur ek proxied record banao: type `AAAA`, name `*`, value `100::`.
-
-## 3. Storage (R2)
-
-1. R2 mein `hiii-games-approved` naam ka bucket banao. Public access **band** rakho.
-2. "Manage API tokens" se us bucket ke liye **Object Read & Write** token banao. Key ID, secret aur S3 address note karo.
-
-## 4. Email (Resend)
-
-1. Site wala domain add karo, aur jo DNS records Resend de woh daalo.
-2. Domain verify hone ke baad API key banao, sirf "Sending access" ke saath.
-
-## Google sign-in
-
-1. [console.cloud.google.com](https://console.cloud.google.com) par naya project banao.
-2. "Google Auth Platform" mein app ka naam aur support email bharo. Audience: **External**. Test ke baad **Publish app** dabao, warna sirf test users sign in kar payenge.
-3. "Clients" mein **Web application** banao. "Authorized redirect URIs" mein yeh sab daalo, apne domain ke saath:
-   - `https://hiiigames.example/api/auth/callback/google`
-   - `https://studio.hiiigames.example/api/auth/callback/google`
-   - `http://localhost:3000/api/auth/callback/google` (apne computer par test ke liye)
-   - `http://localhost:3001/api/auth/callback/google`
-4. Client ID aur secret server ki `deploy/.env` mein `GOOGLE_CLIENT_ID` aur `GOOGLE_CLIENT_SECRET` ke aage likho.
-
-Apne computer par: project folder mein `.env` naam ki file banao, usme yahi do lines likho, aur `pnpm dev` dobara chalao. Button apne aap dikhega.
-
-Jis account par two-step sign-in on hai, woh Google se nahi, password aur code se sign in karta hai.
-
-## Sign-up par bot check (Turnstile)
-
-Iske bina bhi site chalti hai, par launch se pehle on karna achha hai.
-
-1. Cloudflare dashboard mein **Turnstile** kholo, "Add widget" dabao. Mode: **Managed**.
-2. Hostnames mein site aur Studio dono daalo: `hiiigames.example` aur `studio.hiiigames.example`.
-3. Site key aur secret key server ki `deploy/.env` mein `TURNSTILE_SITE_KEY` aur `TURNSTILE_SECRET` ke aage likho. Dono chahiye, ek se kaam nahi hoga.
-
-Apne computer par test karne ke liye alag widget banao jiska hostname `localhost` ho. Live widget mein `localhost` mat daalo.
-
-## Gadbad hone par email
-
-1. `deploy/.env` mein `ALERT_EMAIL` ke aage apna email likho. Server par kuch toota to mail aayegi, ek problem ki ghante mein ek hi mail.
-2. Server poora band ho jaye to woh khud mail nahi bhej sakta. Iske liye kisi uptime monitor (jaise UptimeRobot) mein yeh do address daalo: `https://hiiigames.example/` aur `https://api.hiiigames.example/healthz`.
-3. `CONTACT_EMAIL` mein woh mailbox likho jo tum sach mein padhte ho. Developers aur copyright claim karne wale hamari emails ka jawab wahin bhejte hain.
-
-## 5. Server
-
-Server ke firewall mein sirf 22, 80 aur 443 khule rakho.
-
-```sh
-git clone <repo> hiiigames && cd hiiigames/deploy
-cp .env.example .env
-chmod 600 .env
-nano .env                      # har value bharo
-docker compose up -d --build
-docker compose ps              # sab "healthy" ya "running" hona chahiye
-```
-
-HTTPS certificate apne aap ban jaata hai. DNS sahi hona chahiye.
-
-## 6. Games domain
-
-`apps/game-edge/wrangler.jsonc` mein do cheezein badlo:
-
-- `SITE_ORIGINS`: site aur Studio ke address, `https://` ke saath
-- `routes`: comment hatao aur `GAMES-DOMAIN` ki jagah apna games domain likho
-
-Phir apne computer se:
+## 1. Database aur storage banao
 
 ```sh
 pnpm install
-cd apps/game-edge
-npx wrangler login
-npx wrangler deploy
+pnpm --filter @hiii/api exec wrangler login
+pnpm setup:cloudflare NAAM        # .workers.dev se pehle wala hissa
 ```
 
-## 7. Pehla admin
+Isse D1 database `hiii`, teen R2 buckets (`hiii-quarantine`, `hiii-delivery`, `hiii-backups`) aur `.env.live` file banti hai. Kuch live nahi hota. Dobara chalana safe hai.
 
-Site par apna account banao aur email confirm karo. Phir server par:
+**`.env.live` mein saare secrets hain.** Ise GitHub par ya chat mein mat daalo. Ek copy password manager mein rakho.
+
+## 2. `.env.live` bharo
+
+| Setting | Zaroori? | Kya hai |
+|---|---|---|
+| `STUDIO_EMAILS` | Haan, jab tak domain nahi | Team ke emails, comma ke saath. Sirf yahi log studio bana sakte hain |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Haan | Isi Gmail se sign-in code jaate hain. Iske liye naya Gmail banao. Password [yahan](https://myaccount.google.com/apppasswords) banta hai, 2-Step Verification ke baad |
+| `ALERT_EMAIL` | Achha hai | Kuch toote ya upload wait kare to yahan mail aati hai |
+| `CONTACT_EMAIL` | Achha hai | Site par **sabko dikhta hai**. Apna personal email mat daalo |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | Launch se pehle haan | Bots ko code mangwane se rokta hai |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Nahi | "Continue with Google" button |
+| `QUARANTINE_URL`, `R2_KEY_ID`, `R2_SECRET` | Nahi | ZIP browser se seedhi R2 mein jaati hai. Iske bina API ke raaste jaati hai |
+
+**Gmail ki limit:** din mein lagbhag 500 emails. Hum 350 codes par ruk jaate hain. Domain aane par `RESEND_API_KEY` aur `EMAIL_FROM` bharo, phir Gmail ki jagah Resend use hoga.
+
+**Turnstile:** Cloudflare dashboard mein Turnstile, "Add widget", mode **Managed**. Hostnames mein site aur Studio dono ke address daalo, `localhost` nahi.
+
+**Google:** [console.cloud.google.com](https://console.cloud.google.com) mein naya project, "Google Auth Platform", Audience **External**, phir **Publish app**. "Clients" mein **Web application** banao aur redirect URIs mein yeh do daalo:
+
+- `SITE_ORIGIN` + `/api/auth/callback/google`
+- `STUDIO_ORIGIN` + `/api/auth/callback/google`
+
+**R2 keys:** dashboard mein R2, "Manage API tokens", **Object Read & Write**, sirf `hiii-quarantine` bucket ke liye.
+
+## 3. Live karo
 
 ```sh
-docker compose exec api node apps/api/src/make-admin.ts tumhara@email.example
+pnpm deploy:platform --dry-run    # sirf jaanch, kuch live nahi hota
+pnpm deploy:platform
+pnpm processor own-games          # hamare 8 games
 ```
 
-Studio mein two-step sign-in on karo. Review page pehle `REVIEW_USER` wala password maangega, phir kaam karega.
+## 4. Pehla admin
 
-## 8. Launch se pehle check karo
+Studio mein sign in karo. Phir:
 
-- [ ] Naye email se account banao. Mail aayi, aur spam mein nahi gayi?
-- [ ] Ek game kholo aur khelo, computer aur asli phone dono par
-- [ ] Studio se ek test ZIP daalo, review karo, live karo, phir suspend karo. Suspend ke baad 30 second mein band hona chahiye
+```sh
+pnpm --filter @hiii/api exec wrangler d1 execute hiii --remote --command "update user set role = 'admin' where email = 'tumhara@email.example'"
+```
+
+Account page par two-step sign-in on karo. Review page ab khulega.
+
+## 5. Uploads check karna
+
+```sh
+pnpm processor run                # Ctrl+C se band
+pnpm processor once               # jo wait kar raha hai use check karke band
+```
+
+- Windows par Microsoft Defender scan karta hai. Mac ya Linux par ClamAV chahiye: `CLAMAV=host:port`.
+- Upload ki hui file ka code kabhi **chalaya nahi** jaata, sirf padha jaata hai.
+- Computer band ho to uploads line mein wait karte hain. Admins ko mail aati hai.
+- Processor beech mein band ho jaye to 10 minute baad woh kaam dobara line mein aa jaata hai. Teen baar toote to developer ko batata hai.
+
+## 6. Launch se pehle check karo
+
+- [ ] Naye email se sign in karo. Code aaya, aur spam mein nahi gaya?
+- [ ] Ek game khelo, computer aur asli phone dono par
+- [ ] Studio se ek test ZIP daalo, review karo, live karo, phir suspend karo. 30 second mein band hona chahiye
+- [ ] `/copyright` page se ek test claim bhejo aur Review page par use refuse karo
 - [ ] Backup restore karke dekho (neeche)
-- [ ] `/copyright` page se ek test claim bhejo aur Review page par use refuse karo. Dono mail aayi?
 - [ ] Lawyer se developer agreement, privacy page, copyright page aur player terms dekhwao
+
+## Free plan ki limits
+
+| Limit | Kitna | Pahunchne par |
+|---|---|---|
+| Requests | 1 lakh / din, poore account ke | Site raat 12 baje UTC tak error deti hai |
+| CPU | 10 ms / request | Woh ek request fail hoti hai |
+| Database | 500 MB, 1 lakh rows likhna / din | Us din naya data save nahi hota |
+| R2 | 10 GB | Uske upar paisa lagta hai |
+
+Pictures, CSS aur scripts ki requests free hain aur ginti mein nahi aatin. Public launch par Workers Paid lo ($5 / mahina).
+
+**Password kyun nahi hai:** ek password check karne mein lagbhag 100 ms CPU lagta hai, Free plan 10 ms deta hai. Isliye email ka code ya Google.
+
+## Domain na hone ka matlab
+
+- Har game ka address `<game>-hiii-play.NAAM.workers.dev` hota hai. Processor yeh address khud banata hai.
+- Browser ke liye ek account ke saare `workers.dev` address ek hi site hain. Koi kharab game wahan player ki site ke zyada paas hota hai. **Isliye domain aane tak anjaan developers ko upload mat karne do.** `STUDIO_EMAILS` yahi karta hai.
+
+Domain aane par do chahiye: ek site ke liye, ek sirf games ke liye. Phir:
+
+1. `.env.live` mein `SITE_ORIGIN`, `STUDIO_ORIGIN` aur `GAMES_ORIGIN_TEMPLATE` badlo
+2. `apps/web`, `apps/studio` aur `apps/game-edge` ki `wrangler.jsonc` mein `routes` likho
+3. `pnpm setup:cloudflare` aur `pnpm deploy:platform` dobara chalao
+4. Turnstile aur Google mein naye address daalo
 
 ## Rozmarra
 
-**Update daalna:** `git pull && docker compose up -d --build`. Database ke badlav apne aap lagte hain. Site ek chhote pal ke liye band ho sakti hai.
+**Update:** `pnpm deploy:platform`. Database ke badlav apne aap lagte hain.
 
-**Backup:** roz `deploy/backups/` mein banta hai aur 14 din rehta hai. Yeh usi server par hai, isliye inhe kahin aur bhi copy karo. Server gaya to backup bhi jayega.
+**Backup:** `pnpm processor run` din mein ek baar database ki copy `.data/processor/backups/` aur `hiii-backups` bucket mein rakhta hai. Abhi chahiye to `pnpm processor backup`. Isme logon ke emails hain, kisi ko mat do. Bucket wali copy 60 din baad hat jaati hai. Uploaded game files ka alag backup nahi hota.
 
-**Restore:** Yeh maujooda database ko backup se badal deta hai.
+**Pichhle 7 din mein kahin wapas jaana:** `pnpm --filter @hiii/api exec wrangler d1 time-travel restore hiii --timestamp=2026-12-28T10:00:00Z`. Yeh maujooda data ko badal deta hai.
 
-```sh
-docker compose stop api
-docker compose exec -T db pg_restore -U hiii -d hiii --clean --if-exists < backups/FILE.dump
-docker compose start api
-```
-
-**Antivirus on karna** (lagbhag 1 GB RAM leta hai):
+**Backup se restore:** pehle alag database mein try karo:
 
 ```sh
-docker compose --profile antivirus up -d clamav
-# 2-3 minute ruko, phir .env mein CLAMAV=clamav:3310 likho
-docker compose up -d api
+pnpm --filter @hiii/api exec wrangler d1 create hiii-test
+pnpm --filter @hiii/api exec wrangler d1 execute hiii-test --remote --file ../../.data/processor/backups/FILE.sql
 ```
 
-On hone ke baad ClamAV band pada ho to uploads bhi rukte hain. Bina jaanche koi file andar nahi jaati.
+**Copyright claim aaye:** sab admins ko mail jaati hai. Studio ke Review page par claim padho, game khelkar dekho, phir "Take the game down" ya "Refuse" dabao. Dono taraf mail apne aap jaati hai.
 
-**Copyright claim aaye:** sab admins ko mail jaati hai. Studio ke Review page par claim padho, game khelkar dekho, phir "Take the game down" ya "Refuse" dabao. Dono taraf mail apne aap jaati hai. Developer sahi nikle to usi page par "Restore" se game wapas aata hai.
-
-**Kuch gadbad ho:** `docker compose logs --tail 100 api`
-
-## Jab traffic badhe
-
-Ek server se shuru karna theek hai. Game files Cloudflare se jaati hain, isliye sabse bhaari hissa server par nahi aata. Aage ke kadam:
-
-1. Database ko managed Postgres par le jao (`DATABASE_URL`)
-2. Player site ki ek se zyada copy chalao
-3. Upload check aur rate limits ko Redis par le jao. Uske baad hi API ki doosri copy chalao
+**Kuch gadbad ho:** `pnpm --filter @hiii/api exec wrangler tail hiii-api`

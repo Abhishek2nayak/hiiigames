@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hiii-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Reached through the two sites, so it needs no address of its own.
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [{ "binding": "DB", "database_name": "hiii", "migrations_dir": "migrations" }],
+  "r2_buckets": [
+    { "binding": "QUARANTINE", "bucket_name": "hiii-quarantine" },
+    { "binding": "GAMES", "bucket_name": "hiii-delivery" }
+  ],
+  "images": { "binding": "IMAGES" },
+  // Per visitor. The number of the namespace only has to differ from other limits in the same account.
+  "ratelimits": [
+    { "name": "LIMIT_ALL", "namespace_id": "41001", "simple": { "limit": 1200, "period": 60 } },
+    { "name": "LIMIT_AUTH", "namespace_id": "41002", "simple": { "limit": 40, "period": 60 } },
+    { "name": "LIMIT_PLAYS", "namespace_id": "41003", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Every ten minutes: repairs. Once a night: counting and cleaning. worker.ts knows the second one by its text.
+  "triggers": { "crons": ["*/10 * * * *", "17 2 * * *"] }
+}

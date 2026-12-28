@@ -10,9 +10,10 @@ import { Status } from "./status";
 import { Thumb } from "./thumb";
 
 type Data = {
-  queue: { id: string; number: number; notes: string; submittedAt: string; findings: Finding[]; bytes: number; fileCount: number; details: Details; slug: string; studio: string; isUpdate: boolean; previewOrigin: string }[];
+  queue: { id: string; number: number; notes: string; submittedAt: string; findings: Finding[]; bytes: number | null; fileCount: number | null; details: Details; slug: string; studio: string; isUpdate: boolean; previewOrigin: string }[];
   reports: { id: string; reason: string; details: string; createdAt: string; gameId: string; slug: string }[];
   claims: { id: string; name: string; email: string; work: string; createdAt: string; slug: string; status: GameStatus; studio: string; earlier: number }[];
+  uploads: { id: string; slug: string; stage: string; attempts: number; worker: string | null; lastError: string | null; createdAt: string }[];
   games: { id: string; slug: string; title: string; status: GameStatus; featured: boolean; plays: number; studio: string }[];
   log: { id: string; action: string; target: string; createdAt: string; actor: string | null }[];
 };
@@ -37,7 +38,7 @@ export function ReviewDesk() {
               <div className="min-w-0">
                 <div className="flex gap-4">
                   <Thumb cover={v.details.cover} title={v.details.title} className="w-28" />
-                  <div className="min-w-0"><h3 className="text-2xl">{v.details.title}</h3><p className="text-soft">{v.studio}, version {v.number}, {v.isUpdate ? "update" : "new game"}</p><p className="text-sm text-muted tabular-nums">{time(v.submittedAt)}, {size(v.bytes)} in {v.fileCount} {v.fileCount === 1 ? "file" : "files"}</p></div>
+                  <div className="min-w-0"><h3 className="text-2xl">{v.details.title}</h3><p className="text-soft">{v.studio}, version {v.number}, {v.isUpdate ? "update" : "new game"}</p><p className="text-sm text-muted tabular-nums">{time(v.submittedAt)}, {size(v.bytes ?? 0)} in {v.fileCount} {v.fileCount === 1 ? "file" : "files"}</p></div>
                 </div>
                 <p className="mt-4 font-semibold">{v.details.tagline}</p>
                 <p className="mt-1 whitespace-pre-line text-soft">{v.details.description}</p>
@@ -62,6 +63,24 @@ export function ReviewDesk() {
             </li>
           ))}
         </ul>
+      </Section>
+      <Section title={`Waiting for checks: ${data.uploads.length}`}>
+        {!data.uploads.length && <p className="text-soft">Nothing is waiting.</p>}
+        {data.uploads.length > 0 && (
+          <>
+            <p className="mb-3 text-soft">The processor on your computer takes them one after the other. If this list does not get shorter, start it.</p>
+            <ul className="panel divide-y divide-line">
+              {data.uploads.map((u) => (
+                <li key={u.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5">
+                  <span className="min-w-0 flex-1 truncate font-semibold">{u.slug}</span>
+                  <span className="text-soft">{u.worker ? `${u.stage}, on ${u.worker}` : "waiting"}{u.attempts > 1 && `, try ${u.attempts}`}</span>
+                  <span className="text-sm text-muted tabular-nums">{time(u.createdAt)}</span>
+                  {u.lastError && <span className="w-full text-sm break-words text-bad">{u.lastError}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Section>
       <Section title={`Open reports: ${data.reports.length}`}>
         {!data.reports.length && <p className="text-soft">No open reports.</p>}

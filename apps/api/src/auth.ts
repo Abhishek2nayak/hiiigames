@@ -1,13 +1,33 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, getOAuthState } from "better-auth/api";
+import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { captcha } from "better-auth/plugins/captcha";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { eq } from "drizzle-orm";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
 import type { SendEmail } from "./email.ts";
+import { countUp } from "./limits.ts";
+
+const HOUR = 3600;
+/** Gmail sends about 500 emails a day. This leaves some for everything else. */
+const CODES_PER_DAY = 350;
+
+/** Asks for the authenticator app after a code by email too. The plugin itself only knows sign-ins with a password. */
+function secondStep() {
+  const plugin = twoFactor({ issuer: "hiiigames", allowPasswordless: true });
+  for (const hook of plugin.hooks.after) {
+    const known = hook.matcher;
+    hook.matcher = (context) => known(context) || context.path === "/sign-in/email-otp";
+  }
+  return plugin;
+}
+
+const SEND_CODE = "/email-otp/send-verification-otp";
+/** Better Auth says "sent" no matter what. So a problem is kept with its request, and told to the visitor afterwards. */
+const notSent = new WeakSet<Request>();
 
 /** `origin` is the site the visitor is on. Google has to send them back to that same one, where their cookies are. */
 export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin = config.siteOrigin) {
@@ -17,25 +37,11 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
     basePath: "/api/auth",
     secret: config.authSecret,
     trustedOrigins: [config.siteOrigin, config.studioOrigin],
-    database: drizzleAdapter(db, { provider: "pg", schema }),
-    emailAndPassword: {
-      enabled: true,
-      requireEmailVerification: true,
-      minPasswordLength: 10,
-      revokeSessionsOnPasswordReset: true,
-      sendResetPassword: ({ user, url }) => sendEmail(user.email, {
-        subject: "Reset your hiiigames password",
-        text: ["Use this link to choose a new password. It works for one hour."],
-        button: { label: "Choose a new password", url },
-        note: "If you did not ask for this, ignore this email. Your password stays the same.",
-      }),
-      onPasswordReset: ({ user }) => sendEmail(user.email, {
-        subject: "Your password was changed",
-        text: ["The password of your hiiigames account was just changed, and every device was signed out."],
-        button: { label: "Sign in", url: `${config.siteOrigin}/signin` },
-        note: "If this was not you, choose a new password right away with the forgot password link.",
-      }),
-    },
+    database: drizzleAdapter(db, { provider: "sqlite", schema }),
+    // A sign-in costs an email, so it lasts a while.
+    session: { expiresIn: 30 * 24 * HOUR, updateAge: 24 * HOUR },
+    // No passwords: checking one takes about 100 ms of computing time, and the Free plan stops a request at 10 ms.
+    emailAndPassword: { enabled: false },
     ...(config.googleClientId && config.googleClientSecret ? {
       socialProviders: {
         google: {
@@ -48,15 +54,6 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
       },
     } : {}),
     account: { encryptOAuthTokens: true },
-    emailVerification: {
-      sendOnSignUp: true,
-      sendVerificationEmail: ({ user, url }) => sendEmail(user.email, {
-        subject: "Confirm your email for hiiigames",
-        text: [`Hi ${user.name}, one tap and your account is ready.`],
-        button: { label: "Confirm my email", url },
-        note: "If you did not create this account, ignore this email.",
-      }),
-    },
     user: {
       additionalFields: {
         role: { type: "string", input: false, defaultValue: "player" },
@@ -75,7 +72,6 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
         create: {
           async before(user) {
             // Accounts store personal data, which needs a parent's consent under 18 in India.
-            // Not a 403: Better Auth hides those behind a fake success at sign-up.
             if (user.adult !== true) throw new APIError("BAD_REQUEST", { code: "ADULTS_ONLY", message: "Accounts are for people aged 18 and over." });
           },
         },
@@ -83,25 +79,55 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
       session: {
         create: {
           async before(session, context) {
-            // Google does not ask for our second step, so these accounts sign in with password and code.
+            // Google does not ask for our second step, so these accounts sign in the other way.
             if (!context?.path?.startsWith("/callback") && context?.path !== "/sign-in/social") return;
             const owner = await db.query.user.findFirst({ where: eq(schema.user.id, session.userId) });
-            if (owner?.twoFactorEnabled) throw new APIError("FORBIDDEN", { code: "TWO_STEP_ACCOUNT", message: "Sign in with your password and code." });
+            if (owner?.twoFactorEnabled) throw new APIError("FORBIDDEN", { code: "TWO_STEP_ACCOUNT", message: "Sign in with your email, then the code from your app." });
           },
         },
       },
     },
+    hooks: {
+      before: createAuthMiddleware(async (context) => {
+        if (context.path !== SEND_CODE) return;
+        const email = String(context.body?.email ?? "").toLowerCase();
+        const visitor = context.headers?.get("x-hiii-client-ip") ?? "unknown";
+        // Nobody can fill a stranger's inbox, or use up the emails of the day.
+        const fine = (await countUp(db, "code-email", email, 5, HOUR)) && (await countUp(db, "code-visitor", visitor, 20, HOUR)) && (await countUp(db, "code-all", "", CODES_PER_DAY, 24 * HOUR));
+        if (!fine) throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_CODES", message: "Too many codes were sent. Try again in an hour" });
+      }),
+      after: createAuthMiddleware(async (context) => {
+        if (context.request && notSent.has(context.request)) throw new APIError("BAD_GATEWAY", { code: "NOT_SENT", message: "The email could not be sent. Try again in a few minutes" });
+      }),
+    },
+    // The parts of the code plugin that we do not use. Some of them could set a password.
+    disabledPaths: ["/email-otp/check-verification-otp", "/email-otp/verify-email", "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/reset-password", "/email-otp/request-email-change", "/email-otp/change-email"],
     advanced: {
-      useSecureCookies: config.production,
-      // Fastify works out the address (see trustedProxies) and passes it on in this header.
+      useSecureCookies: !config.local,
+      // app.ts sets this from Cloudflare's own header.
       ipAddress: { ipAddressHeaders: ["x-hiii-client-ip"] },
     },
     plugins: [
-      twoFactor({ issuer: "hiiigames" }),
-      // Google checks its own visitors, so only the email form needs this.
+      secondStep(),
+      emailOTP({
+        expiresIn: 600,
+        storeOTP: "hashed",
+        async sendVerificationOTP({ email, otp, type }, context) {
+          if (type !== "sign-in") throw new APIError("BAD_REQUEST", { message: "This is not available" });
+          await sendEmail(email, {
+            subject: `${otp} is your hiiigames code`,
+            text: [`Type this code on the page you came from: ${otp}`, "It works once, for 10 minutes."],
+            note: "If you did not ask for it, ignore this email. Never give the code to anyone, also not to us.",
+          }).catch((error) => {
+            console.error("Code not sent", error);
+            if (context?.request) notSent.add(context.request);
+          });
+        },
+      }),
+      // Google checks its own visitors, so only the form that sends a code needs this.
       ...(config.turnstileSiteKey && config.turnstileSecret ? [captcha({
-        provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: ["/sign-up/email"],
-        expectedAction: "signup", allowedHostnames: [config.siteOrigin, config.studioOrigin].map((o) => new URL(o).hostname),
+        provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: [SEND_CODE],
+        expectedAction: "account", allowedHostnames: [config.siteOrigin, config.studioOrigin].map((o) => new URL(o).hostname),
       })] : []),
     ],
     telemetry: { enabled: false },

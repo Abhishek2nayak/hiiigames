@@ -4,9 +4,9 @@ export type Details = {
 };
 export type Finding = { level: "error" | "warning" | "pass"; message: string };
 export type GameStatus = "draft" | "live" | "unpublished" | "suspended";
-export type VersionStatus = "uploading" | "processing" | "failed" | "ready" | "in_review" | "changes_requested" | "rejected" | "approved";
+export type VersionStatus = "uploading" | "waiting_for_checks" | "checking" | "failed" | "ready" | "in_review" | "changes_requested" | "rejected" | "approved";
 export type Version = {
-  id: string; number: number; status: VersionStatus; notes: string; bytes: number; fileCount: number;
+  id: string; number: number; status: VersionStatus; notes: string; /** Not known before the checks. */ bytes: number | null; fileCount: number | null;
   findings: Finding[]; createdAt: string; previewOrigin: string | null; review: string | null;
 };
 export type StudioGame = {

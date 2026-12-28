@@ -5,8 +5,8 @@ import { Picture } from "@/components/picture";
 import { useSite } from "@/lib/site";
 
 const steps = [
-  ["Name it and drop in the ZIP", "Up to 100 MB, with index.html at the top. Unity, Godot, Phaser, Construct, GameMaker and plain JavaScript exports all work."],
-  ["See what the check says", "In moments you get a list: file types, missing files, scrambled code, other websites. Anything to fix is written in plain words."],
+  ["Name it and drop in the ZIP", "Up to 95 MB, with index.html at the top. Unity, Godot, Phaser, Construct, GameMaker and plain JavaScript exports all work."],
+  ["See what the check says", "You get a list, usually within minutes: file types, missing files, scrambled code, other websites. Anything to fix is written in plain words."],
   ["Play the private preview", "It runs in the same safe frame players get. Nobody else can see it yet."],
   ["Send it for review", "A person plays it. You get an email with the result, and if it is not ready, the reason."],
   ["Go live", "Updates follow the same path. If one goes wrong, put the previous version back yourself."],

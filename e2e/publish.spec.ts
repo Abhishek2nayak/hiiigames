@@ -1,34 +1,35 @@
-import { readdir, readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { cover, totp, zip } from "../apps/api/test/helpers.ts";
-import { ADMIN, gameUrl, PASSWORD, SITE, STUDIO } from "./env.ts";
+import { cover, totp, zip } from "../apps/api/test/things.ts";
+import { ADMIN, gameUrl, mails, SITE, STUDIO } from "./env.ts";
 
 /** Set SHOTS to a folder to get pictures of the Studio. */
 const shot = async (page: Page, name: string) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
 };
+/** Asks for a code, waits for the email and types it in. */
+async function useCode(page: Page, origin: string, email: string, button: string) {
+  const before = (await mails(email)).length;
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect.poll(async () => (await mails(email)).length).toBe(before + 1);
+  await page.getByLabel("Code").fill((await mails(email)).at(-1)!.slice(0, 6));
+  await page.getByRole("button", { name: button }).click();
+  await page.waitForURL(`${origin}/`);
+}
 async function signUp(page: Page, origin: string, email: string) {
   await page.goto(`${origin}/signin?new`);
-  await page.getByLabel("Name").fill("Ravi");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Name").fill("Ravi");
   await page.getByLabel("Year of birth").fill("1995");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  const file = (await readdir(".data-e2e/outbox")).find((f) => f.endsWith(`-${email}.txt`))!;
-  await page.goto((await readFile(`.data-e2e/outbox/${file}`, "utf8")).match(/http\S+/)![0]);
-  await signIn(page, origin, email);
+  await useCode(page, origin, email, "Create account");
 }
 async function signIn(page: Page, origin: string, email: string) {
   await page.goto(`${origin}/signin`);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(`${origin}/`);
+  await useCode(page, origin, email, "Sign in");
 }
 async function turnOnTwoStep(page: Page) {
   await page.goto(`${STUDIO}/account`);
-  await page.getByLabel("Your password").first().fill(PASSWORD);
   await page.getByRole("button", { name: "Set up" }).click();
   const secret = (await page.getByText(/^[A-Z2-7]{16,}=*$/).textContent())!;
   await page.getByLabel("Code from the app").fill(totp(secret));
@@ -37,7 +38,9 @@ async function turnOnTwoStep(page: Page) {
 }
 
 test("a developer uploads a game, a reviewer approves it, and players can play it", async ({ browser }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
+  /** The other computer has to notice the upload, and this page the result. */
+  const checked = { timeout: 25_000 };
   const developer = await (await browser.newContext()).newPage();
   await signUp(developer, STUDIO, "ravi@example.com");
   await developer.getByLabel("Studio name").fill("Ravi Games");
@@ -54,10 +57,10 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   };
   // A ZIP that breaks the rules is refused, with a reason.
   await send({ "readme.txt": "no game here" }, "Create and upload");
-  await expect(developer.getByText("Check failed")).toBeVisible();
+  await expect(developer.getByText("Check failed")).toBeVisible(checked);
 
   await send({ "index.html": '<!doctype html><script src="/_hiii/sdk/v1.js"></script><h1>Mangoes</h1><script src="game.js"></script>', "game.js": "Hiii.init();" }, "Upload");
-  await expect(developer.getByText("Ready to submit")).toBeVisible();
+  await expect(developer.getByText("Ready to submit")).toBeVisible(checked);
   await developer.getByRole("button", { name: "Play preview" }).click();
   await developer.getByRole("button", { name: "Play Mango Drop" }).click();
   await expect(developer.frameLocator("iframe").getByRole("heading", { name: "Mangoes" })).toBeVisible();
@@ -92,12 +95,9 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await expect(reviewer.getByText("Waiting for review: 1")).toBeVisible();
   await shot(reviewer, "studio-review");
   await reviewer.getByRole("button", { name: "Approve" }).click();
-  await expect(reviewer.getByText("Nothing is waiting.")).toBeVisible();
+  await expect(reviewer.getByText("Waiting for review: 0")).toBeVisible();
   // The developer hears about it by email.
-  await expect.poll(async () => {
-    const mails = (await readdir(".data-e2e/outbox")).filter((f) => f.endsWith("-ravi@example.com.txt"));
-    return (await Promise.all(mails.map((f) => readFile(`.data-e2e/outbox/${f}`, "utf8")))).filter((text) => text.includes("Mango Drop")).length;
-  }).toBe(2);
+  await expect.poll(async () => (await mails("ravi@example.com")).filter((text) => text.includes("Mango Drop")).length).toBe(2);
 
   const player = await (await browser.newContext()).newPage();
   await signUp(player, SITE, "player@example.com");
@@ -133,7 +133,7 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await player.getByRole("button", { name: "Send the claim" }).click();
   await expect(player.getByText("Your claim is in.")).toBeVisible();
 
-  // Taken down after a copyright claim: gone at once from the games domain.
+  // Taken down after a copyright claim: gone from the player site, and from the games domain too.
   await reviewer.reload();
   await expect(reviewer.getByText("Open reports: 1")).toBeVisible();
   reviewer.on("dialog", (dialog) => dialog.accept());
@@ -143,7 +143,8 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await expect(claim).toHaveCount(0);
   await expect(reviewer.getByText("Suspended")).toBeVisible();
   const page = await player.context().newPage();
-  expect((await page.goto(`${gameUrl("mango-drop")}/`))?.status()).not.toBe(200);
+  // The games Worker remembers what is live for up to 30 seconds.
+  await expect.poll(async () => (await page.goto(`${gameUrl("mango-drop")}/`))?.status(), { timeout: 40_000 }).not.toBe(200);
 });
 
 test("saves follow a signed-in player to another device", async ({ browser }) => {
@@ -152,6 +153,7 @@ test("saves follow a signed-in player to another device", async ({ browser }) =>
   const open = async (page: Page) => {
     await page.goto(`${SITE}/game/three-dots`);
     await page.getByRole("button", { name: "Play Three Dots" }).click();
+    await expect(page.frameLocator("iframe").getByText("Tap to start")).toBeVisible();
     await expect(page.getByText("Loading Three Dots")).toBeHidden();
     return page.frames().find((f) => f.url().includes("three-dots."))!;
   };

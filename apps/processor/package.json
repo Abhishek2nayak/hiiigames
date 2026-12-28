@@ -1,0 +1,20 @@
+{
+  "name": "@hiii/processor",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env.live src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@hiii/game-edge": "workspace:*",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@types/yauzl": "^3.4.0",
+    "fflate": "^0.8.0"
+  }
+}

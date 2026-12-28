@@ -5,7 +5,8 @@ import { Field, Narrow, Problem } from "./form.tsx";
 import { useAction } from "./hooks.tsx";
 import { PersonCheck } from "./person-check.tsx";
 
-type Step = "in" | "up" | "age" | "code" | "sent" | "forgot" | "forgot-sent";
+/** "code" is the one from the email, "app" the one from the authenticator app. */
+type Step = "in" | "up" | "age" | "code" | "app";
 const values = (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault();
   return Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
@@ -14,11 +15,27 @@ const values = (event: FormEvent<HTMLFormElement>) => {
 /** Codes our API and Google send back in the address. */
 const REFUSED: Record<string, string> = {
   ADULTS_ONLY: "There is no account for that Google address yet. Create one below, it takes a moment.",
-  TWO_STEP_ACCOUNT: "This account uses two-step sign-in. Sign in with your password, then your code.",
-  account_not_linked: "This email has an account that was never confirmed. Open the link in our email first, or reset the password.",
+  TWO_STEP_ACCOUNT: "This account uses two-step sign-in. Type your email below, then the code from your app.",
+  account_not_linked: "This email has an account that was never confirmed. Sign in with your email below instead.",
   access_denied: "You stopped the Google sign-in. Try again whenever you like.",
 };
+/** Answers of the sign-in library, in words that say what to do. */
+const EXPLAINED: Record<string, string> = {
+  INVALID_OTP: "That code is not right. Use the one in our newest email",
+  OTP_EXPIRED: "That code is too old. Ask for a new one below",
+  TOO_MANY_ATTEMPTS: "Too many wrong codes. Ask for a new one below",
+  INVALID_CODE: "That code is not right. Your app shows a new one every 30 seconds",
+  INVALID_BACKUP_CODE: "That backup code is not right, or was used before",
+  VERIFICATION_FAILED: "We could not tell that you are a person. Try once more",
+};
+const explain = (cause: unknown): never => {
+  const words = cause instanceof ApiError && EXPLAINED[cause.code];
+  throw words ? new ApiError(cause.status, cause.code, words) : cause;
+};
+const TOO_YOUNG = "Accounts are for people aged 18 and over. You can play every game without one.";
 const isAdult = (year = "") => new Date().getFullYear() - Number(year) > 18;
+const YearOfBirth = (props: { autoFocus?: boolean; defaultValue?: string }) => <Field label="Year of birth" name="year" type="number" inputMode="numeric" min={1900} max={new Date().getFullYear()} required hint="Accounts are for adults. We do not store the year" {...props} />;
+const quiet = "underline underline-offset-4 hover:text-text";
 
 const GoogleButton = ({ busy, onClick }: { busy: boolean; onClick: () => void }) => (
   <button type="button" className="btn btn-large w-full" disabled={busy} onClick={onClick}>
@@ -27,14 +44,15 @@ const GoogleButton = ({ busy, onClick }: { busy: boolean; onClick: () => void })
   </button>
 );
 
-export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { privacyUrl: string; google?: boolean; /** Cloudflare's site key. Empty means sign-up has no check. */ turnstile?: string }) {
+export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { privacyUrl: string; google?: boolean; /** Cloudflare's site key. Empty means there is no check before we send a code. */ turnstile?: string }) {
   const [params] = useSearchParams();
   const next = safePath(params.get("next"));
   const [step, setStep] = useState<Step>(params.has("new") || params.get("error") === "ADULTS_ONLY" ? "up" : "in");
-  const [email, setEmail] = useState("");
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const [person, setPerson] = useState("");
   const [tries, setTries] = useState(0);
   const { busy, error, run } = useAction();
+  const email = typed.email ?? "";
   // A full page load, so nothing from the signed-out state is kept.
   const done = () => location.assign(next);
 
@@ -52,39 +70,25 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
         <form className="space-y-4" onSubmit={(event) => {
           const { year } = values(event);
           if (isAdult(year)) void withGoogle(true);
-          else setNotice("Accounts are for people aged 18 and over. You can play every game without one.");
+          else setNotice(TOO_YOUNG);
         }}>
-          <Field label="Year of birth" name="year" type="number" inputMode="numeric" min={1900} max={new Date().getFullYear()} autoFocus required hint="Accounts are for adults. We do not store the year" />
+          <YearOfBirth autoFocus />
           <Problem>{error?.message ?? notice}</Problem>
           <button className="btn btn-primary btn-large w-full" disabled={busy}>Continue to Google</button>
         </form>
-        <button type="button" className="mt-6 text-soft underline underline-offset-4 hover:text-text" onClick={() => { setNotice(null); setStep("up"); }}>Back</button>
+        <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => { setNotice(null); setStep("up"); }}>Back</button>
       </Narrow>
     );
   }
 
-  if (step === "sent" || step === "forgot-sent") {
+  if (step === "app") {
     return (
-      <Narrow title="Check your email">
-        <p className="text-soft">
-          {step === "sent" ? `We sent a link to ${email}. Open it to confirm your email, then sign in.` : `If ${email} has an account, a link to choose a new password is on its way.`}
-        </p>
-        <button type="button" className="btn mt-6" onClick={() => setStep("in")}>Back to sign in</button>
-      </Narrow>
-    );
-  }
-
-  if (step === "code") {
-    return (
-      <Narrow title="Enter your code">
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            const code = values(event).code!.replace(/\s/g, "");
-            const path = /^\d{6}$/.test(code) ? "verify-totp" : "verify-backup-code";
-            void run(() => api(`/auth/two-factor/${path}`, { body: { code } }).then(done));
-          }}
-        >
+      <Narrow title="Now the code from your app">
+        <form key={step} className="space-y-4" onSubmit={(event) => {
+          const code = values(event).code!.replace(/\s/g, "");
+          const path = /^\d{6}$/.test(code) ? "verify-totp" : "verify-backup-code";
+          void run(() => api(`/auth/two-factor/${path}`, { body: { code } }).then(done, explain));
+        }}>
           <Field label="Code" name="code" autoComplete="one-time-code" autoFocus required hint="From your authenticator app, or one of your backup codes" />
           <Problem>{error?.message}</Problem>
           <button className="btn btn-primary btn-large w-full" disabled={busy}>Sign in</button>
@@ -93,106 +97,72 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
     );
   }
 
-  if (step === "forgot") {
+  const signUp = typed.year !== undefined;
+  if (step === "code") {
     return (
-      <Narrow title="Reset your password">
-        <form
-          className="space-y-4"
-          onSubmit={(event) => {
-            const { email: to = "" } = values(event);
-            setEmail(to);
-            void run(async () => {
-              await api("/auth/request-password-reset", { body: { email: to, redirectTo: `${location.origin}/reset-password` } });
-              setStep("forgot-sent");
-            });
-          }}
-        >
-          <Field label="Email" name="email" type="email" autoComplete="email" required />
+      <Narrow title="Check your email">
+        <p className="mb-5 text-soft">We sent a code with 6 digits to <span className="font-semibold break-all text-text">{email}</span>. It works for 10 minutes.</p>
+        <form key={step} className="space-y-4" onSubmit={(event) => {
+          const otp = values(event).code!.replace(/\s/g, "");
+          void run(async () => {
+            try {
+              // Only the yes or no about the age leaves the browser, never the year itself.
+              const result = await api<{ twoFactorRedirect?: boolean }>("/auth/sign-in/email-otp", { body: { email, otp, ...(signUp ? { name: typed.name, adult: true } : {}) } });
+              if (result.twoFactorRedirect) setStep("app");
+              else done();
+            } catch (cause) {
+              if (!(cause instanceof ApiError) || cause.code !== "ADULTS_ONLY") return explain(cause);
+              setNotice(`There is no account for ${email} yet. Create one here, it takes a moment.`);
+              setStep("up");
+            }
+          });
+        }}>
+          <Field label="Code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\s*(\d\s*){6}" title="The 6 digits from our email" autoFocus required hint="Nothing there? Look in your spam folder too" />
           <Problem>{error?.message}</Problem>
-          <button className="btn btn-primary btn-large w-full" disabled={busy}>Send link</button>
+          <button className="btn btn-primary btn-large w-full" disabled={busy}>{signUp ? "Create account" : "Sign in"}</button>
         </form>
+        <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => { setNotice(null); setStep(signUp ? "up" : "in"); }}>Send a new code, or change the email</button>
       </Narrow>
     );
   }
 
-  const signUp = step === "up";
+  const creating = step === "up";
   return (
-    <Narrow title={signUp ? "Create your account" : "Sign in"}>
+    <Narrow title={creating ? "Create your account" : "Sign in"}>
       {notice && <p role="alert" className="mb-5 rounded-control bg-[#ffe48a] px-4 py-3 font-medium">{notice}</p>}
       {google && (
         <>
-          <GoogleButton busy={busy} onClick={() => { setNotice(null); if (signUp) setStep("age"); else void withGoogle(false); }} />
+          <GoogleButton busy={busy} onClick={() => { setNotice(null); if (creating) setStep("age"); else void withGoogle(false); }} />
           <p className="my-5 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or with your email</p>
         </>
       )}
-      <form
-        key={step}
-        className="space-y-4"
-        onSubmit={(event) => {
-          const { email: to = "", password = "", name = "", year = "" } = values(event);
-          setEmail(to);
-          void run(async () => {
-            if (signUp) {
-              // Only the yes or no leaves the browser, never the year itself.
-              const adult = isAdult(year);
-              if (turnstile && !person) throw new ApiError(0, "unchecked", "Wait until the check above says you are a person, then try again");
-              try {
-                await api("/auth/sign-up/email", { body: { email: to, password, name, adult, callbackURL: `${location.origin}/signin?next=${encodeURIComponent(next)}` }, headers: turnstile ? { "x-captcha-response": person } : {} });
-              } catch (cause) {
-                setTries((n) => n + 1);
-                if (cause instanceof ApiError && cause.code === "VERIFICATION_FAILED") throw new ApiError(cause.status, cause.code, "We could not tell that you are a person. Try once more");
-                throw cause;
-              }
-              return setStep("sent");
-            }
-            const result = await api<{ twoFactorRedirect?: boolean }>("/auth/sign-in/email", { body: { email: to, password } });
-            if (result.twoFactorRedirect) setStep("code");
-            else done();
-          });
-        }}
-      >
-        {signUp && <Field label="Name" name="name" autoComplete="nickname" maxLength={40} required />}
-        <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={email} required />
-        <Field label="Password" name="password" type="password" autoComplete={signUp ? "new-password" : "current-password"} minLength={signUp ? 10 : undefined} required {...(signUp ? { hint: "At least 10 characters" } : {})} />
-        {signUp && <Field label="Year of birth" name="year" type="number" inputMode="numeric" min={1900} max={new Date().getFullYear()} required hint="Accounts are for adults. We do not store the year" />}
-        {signUp && turnstile && <PersonCheck key={tries} siteKey={turnstile} action="signup" onAnswer={setPerson} />}
-        <Problem>{error?.message}</Problem>
-        <button className="btn btn-primary btn-large w-full" disabled={busy}>{signUp ? "Create account" : "Sign in"}</button>
-      </form>
-      <div className="mt-6 flex flex-wrap justify-between gap-3 text-soft">
-        <button type="button" className="underline underline-offset-4 hover:text-text" onClick={() => setStep(signUp ? "in" : "up")}>
-          {signUp ? "I already have an account" : "Create an account"}
-        </button>
-        {!signUp && <button type="button" className="underline underline-offset-4 hover:text-text" onClick={() => setStep("forgot")}>Forgot password</button>}
-      </div>
-      {signUp && <p className="mt-6 text-sm text-muted">You can play every game without an account. <Link className="underline" to={privacyUrl}>What we store</Link></p>}
-    </Narrow>
-  );
-}
-
-export function ResetPassword() {
-  const [params] = useSearchParams();
-  const token = params.get("token");
-  const [done, setDone] = useState(false);
-  const { busy, error, run } = useAction();
-  if (done || !token) {
-    return (
-      <Narrow title={done ? "Password changed" : "This link does not work"}>
-        <p className="text-soft">{done ? "You can sign in with your new password." : "It may have expired. Ask for a new one from the sign-in page."}</p>
-        <Link className="btn btn-primary mt-6" to="/signin">Go to sign in</Link>
-      </Narrow>
-    );
-  }
-  return (
-    <Narrow title="Choose a new password">
-      <form className="space-y-4" onSubmit={(event) => {
-        const { password } = values(event);
-        void run(() => api("/auth/reset-password", { body: { newPassword: password, token } }).then(() => setDone(true)));
+      <form key={step} className="space-y-4" onSubmit={(event) => {
+        const form = values(event);
+        setTyped(form);
+        setNotice(null);
+        if (creating && !isAdult(form.year)) return setNotice(TOO_YOUNG);
+        void run(async () => {
+          if (turnstile && !person) throw new ApiError(0, "unchecked", "Wait until the check above says you are a person, then try again");
+          try {
+            await api("/auth/email-otp/send-verification-otp", { body: { email: form.email, type: "sign-in" }, headers: turnstile ? { "x-captcha-response": person } : {} });
+          } catch (cause) {
+            setTries((n) => n + 1);
+            explain(cause);
+          }
+          setStep("code");
+        });
       }}>
-        <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={10} required hint="At least 10 characters" />
+        <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={email} required {...(creating ? {} : { hint: "We send you a code. There is no password to remember" })} />
+        {creating && <Field label="Name" name="name" autoComplete="nickname" maxLength={40} defaultValue={typed.name} required />}
+        {creating && <YearOfBirth {...(typed.year ? { defaultValue: typed.year } : {})} />}
+        {turnstile && <PersonCheck key={tries} siteKey={turnstile} action="account" onAnswer={setPerson} />}
         <Problem>{error?.message}</Problem>
-        <button className="btn btn-primary btn-large w-full" disabled={busy}>Save password</button>
+        <button className="btn btn-primary btn-large w-full" disabled={busy}>Email me a code</button>
       </form>
+      <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => { setNotice(null); setStep(creating ? "in" : "up"); }}>
+        {creating ? "I already have an account" : "Create an account"}
+      </button>
+      {creating && <p className="mt-6 text-sm text-muted">You can play every game without an account. <Link className="underline" to={privacyUrl}>What we store</Link></p>}
     </Narrow>
   );
 }

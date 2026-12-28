@@ -23,12 +23,20 @@ export default function GamePage({ params: { id } }: Route.ComponentProps) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Versions");
   const action = useAction();
 
-  // The check after an upload takes a few seconds, so look again until it is done.
-  const checking = game?.versions.some((v) => v.status === "processing");
+  // One computer checks all uploads, so it can take a while. Look often at first, then less, and not while nobody sees the page.
+  const checking = game?.versions.some((v) => v.status === "waiting_for_checks" || v.status === "checking");
   useEffect(() => {
     if (!checking) return;
-    const timer = setInterval(reload, 1500);
-    return () => clearInterval(timer);
+    let wait = 2000;
+    let timer = 0;
+    const later = () => {
+      timer = window.setTimeout(() => { if (!document.hidden) void reload(); later(); }, wait);
+      wait = Math.min(wait * 1.3, 30_000);
+    };
+    const back = () => { if (!document.hidden) void reload(); };
+    later();
+    document.addEventListener("visibilitychange", back);
+    return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
   }, [checking, reload]);
 
   if (error && !game) return <Problem>{error.message}</Problem>;
@@ -78,10 +86,11 @@ export default function GamePage({ params: { id } }: Route.ComponentProps) {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     <h2 className="text-2xl">Version {v.number}</h2>
                     <Status value={v.id === game.liveVersionId && game.status === "live" ? "live" : v.status} />
-                    <span className="ml-auto text-sm text-muted tabular-nums">{date(v.createdAt)}{v.fileCount > 0 && `, ${size(v.bytes)} in ${v.fileCount} ${v.fileCount === 1 ? "file" : "files"}`}</span>
+                    <span className="ml-auto text-sm text-muted tabular-nums">{date(v.createdAt)}{v.bytes && v.fileCount ? `, ${size(v.bytes)} in ${v.fileCount} ${v.fileCount === 1 ? "file" : "files"}` : null}</span>
                   </div>
                   {v.notes && <p className="mt-1 text-soft">{v.notes}</p>}
                   {v.review && <blockquote className="mt-3 rounded-[18px] bg-[#fff3c4] px-4 py-3 whitespace-pre-line"><span className="block text-sm font-semibold">From the reviewer</span>{v.review}</blockquote>}
+                  {v.status === "waiting_for_checks" && <p className="mt-2 text-soft">We check every ZIP on a computer of our own, one after the other. You can close this page. If it takes more than a few minutes, we email you.</p>}
                   <Findings list={v.findings} />
                   {actions(v)}
                 </li>

@@ -1,4 +1,4 @@
-/** Cloudflare's check on the sign-up form, only while it is on. */
+/** Cloudflare's check on the sign-in form, only while it is on. */
 const check = () => (process.env.TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "");
 
 /** Sent with every page and file. `games` and `connect` are the other origins a site may use. */
@@ -27,6 +27,5 @@ export function securityHeaders({ games, connect = [], dev = false }: { games: s
   };
 }
 
-export const apiUrl = () => process.env.API_URL ?? "http://localhost:4100";
-/** CSP source that matches every game. */
-export const allGames = () => (process.env.GAMES_ORIGIN_TEMPLATE ?? "http://{id}.localhost:4000").replace("{id}", "*");
+/** CSP source that matches every game. A star only counts there as the whole first part of a name. */
+export const allGames = () => (process.env.GAMES_ORIGIN_TEMPLATE ?? "http://{id}.localhost:4000").replace(/[^/.]*\{id\}[^.]*/, "*");

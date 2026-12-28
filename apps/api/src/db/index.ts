@@ -1,31 +1,17 @@
-import { mkdir } from "node:fs/promises";
-import path from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import { drizzle as drizzlePg, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { migrate as migratePg } from "drizzle-orm/node-postgres/migrator";
-import { drizzle as drizzleLite } from "drizzle-orm/pglite";
-import { migrate as migrateLite } from "drizzle-orm/pglite/migrator";
-import pg from "pg";
+import type { SQL } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema.ts";
 
-export type Db = NodePgDatabase<typeof schema>;
+export const openDatabase = (d1: D1Database) => drizzle(d1, { schema });
+/**
+ * D1 has no transactions that stay open between two requests. What belongs together goes into one `db.batch([...])`,
+ * which happens completely or not at all, and each statement carries its own condition.
+ * Only for changes: in the answer of a batch, two columns with the same name become one, which mixes up joined tables.
+ */
+export type Db = ReturnType<typeof openDatabase>;
 
-const migrationsFolder = path.resolve(import.meta.dirname, "../../migrations");
-
-/** Real PostgreSQL when a URL is given, otherwise an embedded one. `folder` null keeps it in memory. */
-export async function openDatabase(url: string, folder: string | null) {
-  if (url) {
-    const pool = new pg.Pool({ connectionString: url });
-    // A restarting database drops idle connections. Without this, that would stop the whole API.
-    pool.on("error", (error) => console.error("Database connection lost:", error.message));
-    const db = drizzlePg(pool, { schema });
-    await migratePg(db, { migrationsFolder });
-    return { db: db as Db, close: () => pool.end() };
-  }
-  if (folder) await mkdir(folder, { recursive: true });
-  const client = folder ? new PGlite(folder) : new PGlite();
-  const db = drizzleLite(client, { schema });
-  await migrateLite(db, { migrationsFolder });
-  // Both drivers offer the same query API. Only the raw result type differs, and it is not used.
-  return { db: db as unknown as Db, close: () => client.close() };
+/** A statement written by hand, for use in a batch. Drizzle itself forgets to prepare those when they have values. */
+export function written(db: Db, query: SQL) {
+  const statement = db.run(query);
+  return Object.assign(statement, { stmt: db.$client.prepare(statement.getQuery().sql) });
 }

@@ -46,9 +46,11 @@ for (const { slug, title, ownShell } of catalog) {
     await expect(page.getByText(`Loading ${title}`)).toBeHidden();
     const game = page.frameLocator("iframe");
     if (!ownShell) {
-      // Again after a moment, for the same reason as above.
+      const play = game.getByRole("button", { name: "Play" });
+      await expect(play).toBeVisible();
+      // Again after a moment, for the same reason as above. On a busy computer the first press may only show late.
       await expect(async () => {
-        await game.getByRole("button", { name: "Play" }).click({ timeout: 1000 });
+        if (await play.isVisible()) await play.click({ timeout: 1000 });
         await expect(game.locator("#panel")).toBeHidden({ timeout: 1000 });
       }).toPass({ timeout: 10_000 });
     }
@@ -71,12 +73,11 @@ test("a press before the page's script has loaded still counts", async ({ page }
   await expect(page.frameLocator("iframe").getByText("Tap to start")).toBeVisible();
 });
 
-test("a sign-in form sent too early never puts the password into the address", async ({ page }) => {
+test("a sign-in form sent too early never puts the email into the address", async ({ page }) => {
   await page.route("**/static/*.js", (route) => route.abort());
   await page.goto("/signin", { waitUntil: "commit" });
   await page.getByLabel("Email").fill("someone@example.com");
-  await page.getByLabel("Password").fill("a secret password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await page.waitForTimeout(500);
   expect(new URL(page.url()).search).toBe("");
 });
@@ -113,6 +114,11 @@ test("someone whose work was copied can send a claim", async ({ page }, { projec
   await page.getByRole("button", { name: "Send the claim" }).click();
   await expect(page.getByText("Your claim is in.")).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("nothing about a visitor is ever shared between visitors", async ({ request }) => {
+  for (const path of ["/", "/game/three-dots"]) expect((await request.get(path)).headers()["cache-control"], path).toContain("s-maxage");
+  for (const path of ["/account", "/library", "/signin", "/game/nope", "/api/auth/get-session", "/api/v1/me/library"]) expect((await request.get(path)).headers()["cache-control"], path).toMatch(/no-store|private/);
 });
 
 test("unknown games show the not found page", async ({ page }) => {

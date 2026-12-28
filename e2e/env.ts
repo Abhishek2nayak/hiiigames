@@ -1,13 +1,14 @@
-/** Settings for the end-to-end tests. Other ports than `pnpm dev`, so both can run at once. */
-export const SITE = "http://localhost:3200";
-export const STUDIO = "http://localhost:3201";
-export const API = "http://localhost:4300";
-export const GAMES_PORT = 4200;
-export const gameUrl = (id: string) => `http://${id}.localhost:${GAMES_PORT}`;
+/** Settings for the end-to-end tests. Another port than `pnpm dev`, so both can run at once. */
+export const PORT = 3200;
+export const SITE = `http://localhost:${PORT}`;
+export const STUDIO = `http://studio.localhost:${PORT}`;
+export const gameUrl = (id: string) => `http://${id}.localhost:${PORT}`;
+/** Takes the emails. It opens once everything else is ready. */
+export const MAILBOX = "http://127.0.0.1:3201";
+export const ADMIN = "hiiigamesteam@gmail.com";
 
-export const env = {
-  SITE_ORIGIN: SITE, STUDIO_ORIGIN: STUDIO, API_ORIGIN: API, API_URL: API, GAMES_ORIGIN_TEMPLATE: gameUrl("{id}"),
-  SITE_ORIGINS: `${SITE} ${STUDIO}`, GAMES_PORT: String(GAMES_PORT), DATA_DIR: ".data-e2e", HIII_E2E: "1", ADMIN_ENABLED: "1",
-};
-export const ADMIN = "admin@example.com";
-export const PASSWORD = "correct horse battery";
+/** The texts sent to one address, oldest first. */
+export const mails = async (to: string) =>
+  (await (
+    await fetch(`${MAILBOX}/?to=${encodeURIComponent(to)}`)
+  ).json()) as string[];

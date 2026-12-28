@@ -7,7 +7,6 @@ export default [
   route("account", "routes/account.tsx"),
   route("review", "routes/review.tsx"),
   route("signin", "routes/signin.tsx"),
-  route("reset-password", "routes/reset-password.tsx"),
   route("agreement", "routes/agreement.tsx"),
   route("*", "routes/missing.tsx"),
 ] satisfies RouteConfig;

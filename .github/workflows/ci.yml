@@ -25,9 +25,29 @@ jobs:
       - run: pnpm e2e
       - run: pnpm audit --prod
 
-  docker:
+  # Puts the standalone player site live. deploy/cloudflare/README.md lists the secrets.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    concurrency: deploy
     steps:
       - uses: actions/checkout@v4
-      - run: bash deploy/smoke.sh
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:cloudflare
+        env:
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+      - run: pnpm deploy:cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+      - run: node deploy/cloudflare/verify.ts https://hiii-games.abhi18nayak.workers.dev

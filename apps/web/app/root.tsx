@@ -10,6 +10,7 @@ import { NotFound } from "@/components/not-found";
 import { CONTACT, GOOGLE, SITE, STUDIO, TURNSTILE } from "@/lib/env.server";
 import { pictures } from "@/lib/pictures.server";
 import { useSite } from "@/lib/site";
+import { GUEST_MODE } from "@/lib/features";
 import type { Route } from "./+types/root";
 import "./globals.css";
 
@@ -18,7 +19,7 @@ export const loader = () => ({ site: SITE, studio: STUDIO, contact: CONTACT, goo
 
 /** Around every page, also when one is missing or breaks. */
 export function Layout({ children }: { children: ReactNode }) {
-  const { studio, contact } = useSite();
+  const { studio, contact, turnstile } = useSite();
   return (
     <html lang="en">
       <head>
@@ -36,7 +37,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-10 gap-y-6 px-6 py-10">
             <Link to="/" aria-label="hiiigames, back to the start"><Wordmark /></Link>
             <nav aria-label="About" className="flex flex-wrap gap-x-7 gap-y-1 font-medium [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:text-sun">
-              <Link to="/developers">For developers</Link><a href={studio}>Developer Studio</a><Link to="/rules">Content rules</Link><Link to="/copyright">Copyright</Link><Link to="/privacy">Privacy</Link>{contact && <a href={`mailto:${contact}`}>Contact</a>}
+              <Link to="/developers">{GUEST_MODE ? "About this launch" : "For developers"}</Link>{!GUEST_MODE && <a href={studio}>Developer Studio</a>}<Link to="/rules">Content rules</Link><Link to="/copyright">Copyright</Link><Link to="/privacy">Privacy</Link>{GUEST_MODE && turnstile ? <Link to="/contact">Contact</Link> : contact && <a href={`mailto:${contact}`}>Contact</a>}
             </nav>
           </div>
         </footer>

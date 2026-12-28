@@ -2,19 +2,23 @@
 
 _Version 1, 23 December 2026_
 
-## 0. Abhi kya bana hua hai (23 December 2026)
+## 0. Abhi kya bana hua hai (28 December 2026)
+
+**28 December ka faisla:** backend bhi Cloudflare par chalega (Workers, D1, R2), Free plan se shuru. Section 5 ka Fastify, Postgres aur Redis wala hissa purana plan hai. Aaj ka setup [DEPLOY.md](DEPLOY.md) mein hai.
 
 Phase 0, 1, aur Phase 2 aur 3 ka bada hissa code mein hai aur local par chalta hai. Kuch cheezein plan se alag bani:
 
 | Plan mein | Abhi |
 |---|---|
-| Redis + BullMQ | Upload check API ke andar hi chalta hai. Ek se zyada API server lagane se pehle badalna hai |
+| Redis + BullMQ | Upload ki line D1 database mein hai. `apps/processor` tumhare computer par ek-ek karke check karta hai |
+| PostgreSQL, Fastify | Cloudflare D1 (SQLite) aur Workers, Hono ke saath |
+| Password se login | Email ka code ya Google. Password check Free plan ke 10 ms CPU mein nahi hota |
 | Alag `admin/` app | Studio ke andar Review page. Public Studio mein `ADMIN_ENABLED` band rakhna hai |
 | Admin ke liye passkey | Authenticator app ka code |
 | Studio mein team members | Ek studio, ek owner |
-| Files R2 mein | Ho gaya. Local par disk, online par R2 ya koi bhi S3 storage |
-| Upload par malware scan aur automatic browser test | Dus automatic checks, ClamAV (on karna padta hai), insaan ka review aur isolation. Browser test nahi bana |
-| Hosting | Ek server par Docker, `DEPLOY.md` dekho. Games Cloudflare Worker se chalte hain |
+| Files R2 mein | Ho gaya. Teen alag private buckets: quarantine, delivery, backups |
+| Upload par malware scan aur automatic browser test | Dus automatic checks, Microsoft Defender ya ClamAV, insaan ka review aur isolation. Browser test nahi bana |
+| Hosting | Chaar Workers: `hiii-web`, `hiii-studio`, `hiii-api`, `hiii-play` |
 | Design | Gali aur train wali theme hata di. Ab glossy, rang-birangi bowling theme: teen "i" teen pins hain. Global audience ke liye |
 | Ads aur payouts | Nahi bane. SDK ke ad calls "koi ad nahi" jawab dete hain |
 

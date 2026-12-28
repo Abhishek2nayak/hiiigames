@@ -6,28 +6,31 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { addRecent } from "@/lib/recent";
 import type { Game } from "@/lib/types";
+import { GUEST_MODE } from "@/lib/features";
 
 type Mine = { favourite: boolean; rating: number; save: Record<string, unknown> | null };
-const HEARTBEAT_MS = 30_000;
+/** Each report is a request and a write, so they are rare. Leaving the page and rating also send one. */
+const REPORT_MS = 120_000;
 
 /** Counts visible play time. Returns the handlers the player needs. */
 function usePlaySession(gameId: string) {
   const session = useRef<{ id: Promise<string | null>; seconds: number; since: number | null }>(null);
+  const send = useRef(async () => {
+    const s = session.current;
+    if (!s?.since) return;
+    const now = Date.now();
+    s.seconds += (now - s.since) / 1000;
+    s.since = document.hidden ? null : now;
+    // Statistics only, so a failed report never disturbs the player.
+    await s.id.then((id) => id && api(`/v1/plays/${id}`, { body: { seconds: Math.round(s.seconds) }, keepalive: true })).catch(() => {});
+  });
   useEffect(() => {
-    const report = () => {
-      const s = session.current;
-      if (!s?.since) return;
-      const now = Date.now();
-      s.seconds += (now - s.since) / 1000;
-      s.since = document.hidden ? null : now;
-      // Statistics only, so a failed report never disturbs the player.
-      void s.id.then((id) => id && api(`/v1/plays/${id}`, { body: { seconds: Math.round(s.seconds) }, keepalive: true })).catch(() => {});
-    };
+    const report = () => void send.current();
     const onVisibility = () => {
       if (document.hidden) report();
       else if (session.current && session.current.seconds > 0) session.current.since = Date.now();
     };
-    const timer = setInterval(report, HEARTBEAT_MS);
+    const timer = setInterval(report, REPORT_MS);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       report();
@@ -36,6 +39,7 @@ function usePlaySession(gameId: string) {
     };
   }, []);
   return {
+    report: () => send.current(),
     start() {
       const id = api<{ id: string }>("/v1/plays", { body: { gameId, mobile: matchMedia("(pointer: coarse)").matches } }).then((r) => r.id, () => null);
       session.current = { id, seconds: 0, since: null };
@@ -87,6 +91,14 @@ function useCloudSaves(gameId: string, mine: () => Promise<Mine | null>) {
 }
 
 export function PlayArea({ game, origin, poster }: { game: Game; origin: string; poster: ReactNode }) {
+  if (GUEST_MODE) return <><GamePlayer title={game.title} origin={origin} poster={poster}
+    className="h-[min(76svh,46rem)] min-h-80 border-[6px] border-card shadow-[0_6px_0_rgb(16_34_90/0.14)] max-sm:h-[70svh] sm:w-full"
+    onStart={() => addRecent(game.slug)} />
+    <div className="panel mt-4"><h1 className="text-3xl sm:text-4xl">{game.title}</h1><p className="mt-1 text-soft">by <Link to={`/studio/${game.studio.slug}`} className="underline">{game.studio.name}</Link> · Saves stay in this browser.</p></div></>;
+  return <AccountPlayArea game={game} origin={origin} poster={poster} />;
+}
+
+function AccountPlayArea({ game, origin, poster }: { game: Game; origin: string; poster: ReactNode }) {
   const navigate = useNavigate();
   const [mine, setMine] = useState<Mine | null>(null);
   const [copied, setCopied] = useState(false);
@@ -114,6 +126,8 @@ export function PlayArea({ game, origin, poster }: { game: Game; origin: string;
   };
   const rate = (value: 1 | -1) => withAccount(async (now) => {
     const rating = now.rating === value ? 0 : value;
+    // The API only takes votes from people who really played, so it has to know the time until now.
+    await session.report();
     await api(`/v1/me/games/${game.id}/rating`, { method: "PUT", body: { value: rating } });
     return { rating };
   });

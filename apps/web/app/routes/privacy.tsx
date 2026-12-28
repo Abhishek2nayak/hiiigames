@@ -11,12 +11,12 @@ export default function PrivacyPage() {
       <p>Your browser keeps your saves and the list of games you played. We record that a game was played, for how long, how fast it opened, and whether it was on a touch screen. That record has no name, address or identifier of you in it.</p>
       <h2>When you create an account</h2>
       <ul>
-        <li>Your name, email address and a scrambled form of your password</li>
+        <li>Your name and email address. There is no password: you sign in with a code we email you, or with Google</li>
         <li>That you confirmed you are an adult, but not your year of birth</li>
         <li>Your saves, favourites, ratings and the games you played</li>
         <li>The address and browser of each signed-in session, to keep your account safe</li>
       </ul>
-      {turnstile && <p>The form for a new account has a check from Cloudflare that keeps bots out. For that, Cloudflare sees your internet address and details about your browser.</p>}
+      {turnstile && <p>The sign-in form has a check from Cloudflare that keeps bots out. For that, Cloudflare sees your internet address and details about your browser.</p>}
       <h2>When you send a copyright claim</h2>
       <p>We keep your name, your email address and what you wrote, together with our decision. The developer of the game sees your name and what you wrote, but not your email address.</p>
       <h2>What games can see</h2>
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
       <h2>Cookies and ads</h2>
       <p>We use cookies only to keep you signed in. There are no ads and no trackers from other companies.</p>
       <h2>Emails</h2>
-      <p>We only write about your account and, for developers, about your games: confirming your address, a new password, and the result of a review. No newsletters.</p>
+      <p>We only write about your account and, for developers, about your games: sign-in codes, and what happens with a check or a review. No newsletters.</p>
       <h2>Deleting your data</h2>
       <p>Delete your account from the account page. Your profile, saves, favourites and ratings are removed right away.</p>
     </Prose>

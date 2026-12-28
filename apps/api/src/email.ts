@@ -1,6 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
+import { GMAIL, sendMail } from "../../../deploy/cloudflare/gmail.ts";
 import type { Config } from "./config.ts";
 
 export type Email = {
@@ -30,18 +28,26 @@ ${note ? paragraph(note, "font-size:14px;line-height:1.5;color:#52628f") : ""}</
   return { plain, html };
 }
 
+/** Resend once there is a domain, a Gmail account until then. On your own computer, emails end up in the log. */
 export function createEmail(config: Config): SendEmail {
-  if (!config.resendApiKey) {
-    // Development: messages land in a local folder instead of an inbox.
-    const outbox = path.join(config.dataDir, "outbox");
+  if (config.resendApiKey) return resend(config);
+  if (config.gmailUser && config.gmailPassword) {
     return async (to, email) => {
+      const { connect } = await import("cloudflare:sockets");
       const { plain, html } = render(email);
-      const name = path.join(outbox, `${Date.now()}-${to.replace(/[^\w@.+-]/g, "_")}`);
-      await mkdir(outbox, { recursive: true });
-      await Promise.all([writeFile(`${name}.txt`, `${email.subject}\n\n${plain}\n`), writeFile(`${name}.html`, html)]);
-      if (!config.quiet) console.log(`Email to ${to}: ${email.subject}\n${plain}\n`);
+      await sendMail(connect(GMAIL, { secureTransport: "on", allowHalfOpen: false }), { user: config.gmailUser, password: config.gmailPassword }, { to, replyTo: config.contactEmail || config.gmailUser, subject: email.subject, text: plain, html });
     };
   }
+  return async (to, email) => {
+    if (!config.local) throw new Error("No email service is set up. Add RESEND_API_KEY, or GMAIL_USER with GMAIL_APP_PASSWORD");
+    const { plain, html } = render(email);
+    if (config.mailboxUrl) await fetch(config.mailboxUrl, { method: "POST", body: JSON.stringify({ to, subject: email.subject, text: plain, html }) });
+    else console.log(`Email to ${to}: ${email.subject}\n${plain}\n`);
+  };
+}
+
+function resend(config: Config): SendEmail {
+  if (!config.emailFrom) throw new Error("Missing setting EMAIL_FROM");
   return async (to, email) => {
     const { plain, html } = render(email);
     // The same key on every attempt, so a retry never sends the message twice.
@@ -52,7 +58,7 @@ export function createEmail(config: Config): SendEmail {
       if (response?.ok) return;
       const again = !response || response.status === 429 || response.status >= 500;
       if (!again || attempt === 3) throw new Error(`Email provider answered ${response?.status ?? "nothing"}`);
-      await sleep(attempt * 1000);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
     }
   };
 }

@@ -43,7 +43,7 @@ export default function GamesPage() {
           <Toy name="box" className="toy-bob mx-auto size-40" />
           <div>
             <h2 className="text-3xl">Add your first game</h2>
-            <p className="mt-2 text-soft">Drop in the ZIP and play it here a moment later. Nobody else can see it until a person has reviewed it.</p>
+            <p className="mt-2 text-soft">Drop in the ZIP. As soon as it is checked, you can play it here. Nobody else can see it until a person has reviewed it.</p>
             <Link to="/games/new" className="btn btn-primary btn-large mt-5">Add a game</Link>
           </div>
         </div>

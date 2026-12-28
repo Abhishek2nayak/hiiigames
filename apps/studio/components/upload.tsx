@@ -6,14 +6,16 @@ import { FileArchive } from "lucide-react";
 import { useState } from "react";
 import { size } from "@/lib/format";
 
-const MAX_BYTES = 100 * 1024 ** 2;
+/** The API and Cloudflare refuse anything larger. */
+const MAX_BYTES = 95 * 1024 ** 2;
 
+type Target = { url: string; headers: Record<string, string> };
 /** XMLHttpRequest, because fetch cannot report upload progress. */
-function send(url: string, file: File, onProgress: (part: number) => void) {
+function send({ url, headers }: Target, file: File, onProgress: (part: number) => void) {
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open("PUT", url);
-    request.setRequestHeader("Content-Type", "application/zip");
+    for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
     request.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     request.onerror = () => reject(new ApiError(0, "offline", "The upload was interrupted. Try again"));
     request.onload = () => {
@@ -26,12 +28,13 @@ function send(url: string, file: File, onProgress: (part: number) => void) {
   });
 }
 
-/** Sends one ZIP to an existing game. The check starts by itself afterwards. */
+/** Sends one ZIP to an existing game, straight to where it is stored. Then it waits for its checks. */
 export async function uploadVersion(gameId: string, file: File, notes: string, onProgress: (part: number) => void) {
-  if (file.size > MAX_BYTES) throw new ApiError(413, "too_large", "The ZIP is larger than 100 MB");
+  if (file.size > MAX_BYTES) throw new ApiError(413, "too_large", "The ZIP is larger than 95 MB");
   onProgress(0);
-  const { uploadUrl } = await api<{ uploadUrl: string }>(`/v1/studio/games/${gameId}/versions`, { body: { notes } });
-  await send(uploadUrl, file, onProgress);
+  const { id, upload } = await api<{ id: string; upload: Target }>(`/v1/studio/games/${gameId}/versions`, { body: { notes, bytes: file.size } });
+  await send(upload, file, onProgress);
+  await api(`/v1/studio/games/${gameId}/versions/${id}/uploaded`, { body: {} });
 }
 
 export function DropZone({ file, busy, part, onFile }: { file: File | null; busy: boolean; part: number; onFile: (file: File | null) => void }) {
@@ -41,7 +44,7 @@ export function DropZone({ file, busy, part, onFile }: { file: File | null; busy
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) onFile(e.dataTransfer.files[0] ?? null); }}>
       {file ? <FileArchive size={48} strokeWidth={1.75} aria-hidden className="pop-in text-royal" /> : <Toy name="box" className={`size-20 ${over ? "toy-hop" : ""}`} />}
       <span className={`mt-2 max-w-full text-lg leading-6 font-semibold text-balance ${file ? "truncate" : ""}`}>{file ? file.name : "Drop your ZIP here, or choose it"}</span>
-      <span className="text-sm text-muted tabular-nums">{busy && file ? `Uploading ${Math.round(part * 100)}%` : file ? `${size(file.size)}. Choose again to replace it` : "Up to 100 MB, with index.html at the top"}</span>
+      <span className="text-sm text-muted tabular-nums">{busy && file ? `Uploading ${Math.round(part * 100)}%` : file ? `${size(file.size)}. Choose again to replace it` : "Up to 95 MB, with index.html at the top"}</span>
       {busy && file && <span aria-hidden className="absolute inset-x-0 bottom-0 h-3 origin-left bg-good transition-transform duration-200" style={{ transform: `scaleX(${part})` }} />}
       <input type="file" name="zip" accept=".zip,application/zip" aria-label="Game ZIP" disabled={busy} className="sr-only" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
     </label>

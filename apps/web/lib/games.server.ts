@@ -1,6 +1,5 @@
+import { callApi } from "@hiii/ui/server/api";
 import type { Game } from "./types.ts";
-
-const API = process.env.API_URL ?? "http://localhost:4100";
 
 /** `pnpm dev` starts everything at once, and the API needs a few seconds longer than this site. */
 async function whenUp<T>(request: () => Promise<T>): Promise<T> {
@@ -14,24 +13,26 @@ async function whenUp<T>(request: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Answers are shared between players for half a minute, which keeps a busy home page off the database. */
+/**
+ * Answers are shared between players for half a minute, which keeps a busy home page off the database.
+ * Only finished ones: in a Worker, one visitor's request cannot wait for something another one started.
+ */
 const FRESH_MS = 30_000;
-const answers = new Map<string, { until: number; value: Promise<unknown> }>();
+const answers = new Map<string, { until: number; value: unknown }>();
 
-function get<T>(path: string): Promise<T | null> {
-  const now = Date.now();
+async function get<T>(path: string): Promise<T | null> {
   const known = answers.get(path);
-  if (known && known.until > now) return known.value as Promise<T | null>;
+  if (known && known.until > Date.now()) return known.value as T | null;
+  const value = await load<T>(path);
+  const now = Date.now();
   // Searches can be anything, so old answers have to make room.
   if (answers.size >= 500) for (const [key, answer] of answers) if (answer.until <= now || answers.size >= 500) answers.delete(key);
-  const value = load<T>(path);
   answers.set(path, { until: now + FRESH_MS, value });
-  value.catch(() => answers.delete(path));
   return value;
 }
 
 async function load<T>(path: string): Promise<T | null> {
-  const response = await whenUp(() => fetch(`${API}/api/v1${path}`, { headers: { "x-hiii-internal": process.env.INTERNAL_KEY ?? "local-internal-key" }, signal: AbortSignal.timeout(8000) }));
+  const response = await whenUp(() => callApi(`/v1${path}`));
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`API answered ${response.status} for ${path}`);
   return (await response.json()) as T;

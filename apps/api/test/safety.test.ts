@@ -1,14 +1,11 @@
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
 import { DrizzleQueryError, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createAlerts } from "../src/alerts.ts";
-import { config } from "../src/config.ts";
 import { games, studios, user, versions } from "../src/db/schema.ts";
 import type { Email } from "../src/email.ts";
-import { DETAILS, PASSWORD, startServer } from "./helpers.ts";
+import { DETAILS, type Server, config, startServer } from "./helpers.ts";
 
-let s: Awaited<ReturnType<typeof startServer>>;
+let s: Server;
 beforeAll(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   s = await startServer({ alertEmail: "team@example.com", turnstileSiteKey: "site-key", turnstileSecret: "the-secret" });
@@ -16,16 +13,10 @@ beforeAll(async () => {
 afterEach(() => vi.unstubAllGlobals());
 afterAll(async () => { vi.restoreAllMocks(); await s.stop(); });
 
-const mails = async (to: string) => {
-  const outbox = path.join(s.dataDir, "outbox");
-  const files = (await readdir(outbox).catch(() => [])).filter((f) => f.endsWith(`-${to}.txt`));
-  return Promise.all(files.map((f) => readFile(path.join(outbox, f), "utf8")));
-};
-
 test("the same problem is emailed once an hour, without anyone's data", async () => {
   let clock = 0;
   const sent: Email[] = [];
-  const alert = createAlerts({ alertEmail: "team@example.com", siteOrigin: "https://x.example" }, async (_to, email) => { sent.push(email); }, () => clock);
+  const alert = createAlerts({ alertEmail: "team@example.com", siteOrigin: "https://x.example" }, async (_to, email) => { sent.push(email); }, async () => true, () => clock);
   const broken = new DrizzleQueryError("select * from user where email = $1", ["mina@example.com"], new Error("connection refused"));
   for (let i = 0; i < 5; i++) await alert("GET /api/v1/games", broken);
   expect(sent).toHaveLength(1);
@@ -45,7 +36,7 @@ test("the same problem is emailed once an hour, without anyone's data", async ()
 test("a lost alert is tried again soon, and never breaks what it reports on", async () => {
   let clock = 0;
   const send = vi.fn().mockRejectedValueOnce(new Error("mail is down")).mockResolvedValue(undefined);
-  const alert = createAlerts({ alertEmail: "team@example.com", siteOrigin: "https://x.example" }, send, () => clock);
+  const alert = createAlerts({ alertEmail: "team@example.com", siteOrigin: "https://x.example" }, send, async () => true, () => clock);
   await alert("Uploads", new Error("disk full"));
   clock += 6 * 60_000;
   await alert("Uploads", new Error("disk full"));
@@ -53,21 +44,25 @@ test("a lost alert is tried again soon, and never breaks what it reports on", as
 });
 
 test("an error in the API reaches the team, and only our own sites can report one", async () => {
-  vi.spyOn(s.ctx.storage, "read").mockRejectedValueOnce(new Error("the bucket is gone"));
+  const { bucket } = s.ctx.storage;
+  s.ctx.storage.bucket = { get: async () => { throw new Error("the bucket is gone"); } } as unknown as R2Bucket;
   const answer = await s.browser().get(`/v1/covers/${"a".repeat(64)}.webp`);
+  s.ctx.storage.bucket = bucket;
   expect(answer.status).toBe(500);
   expect(JSON.stringify(answer.json)).not.toContain("bucket");
-  await expect.poll(async () => (await mails("team@example.com")).join()).toContain("the bucket is gone");
+  await s.settled();
+  expect(s.mails("team@example.com").join()).toContain("the bucket is gone");
 
   const report = (headers: Record<string, string>) => s.browser(config.siteOrigin).call("POST", "/internal/problem", { site: "Player site", path: "/game/x" }, headers);
   expect((await report({})).status).toBe(404);
   expect((await report({ "x-hiii-internal": "guess" })).status).toBe(404);
   expect((await report({ "x-hiii-internal": config.internalKey })).status).toBe(202);
-  await expect.poll(async () => (await mails("team@example.com")).join()).toContain("For example: /game/x");
+  await s.settled();
+  expect(s.mails("team@example.com").join()).toContain("For example: /game/x");
 });
 
-test("sign-up needs a real answer from the person check", async () => {
-  let answer: object = { success: true, action: "signup", hostname: "localhost" };
+test("asking for a code needs a real answer from the person check", async () => {
+  let answer: object = {};
   const asked: any[] = [];
   vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
@@ -75,38 +70,32 @@ test("sign-up needs a real answer from the person check", async () => {
     asked.push(JSON.parse(String(init?.body)));
     return Response.json(answer);
   });
-  const person = { email: "real@example.com", password: PASSWORD, name: "Real", adult: true };
-  const signUp = (url = "/auth/sign-up/email", token?: string) => s.browser().call("POST", url, person, token ? { "x-captcha-response": token } : {});
-  const exists = async () => Boolean(await s.ctx.db.query.user.findFirst({ where: eq(user.email, person.email) }));
+  const email = "real@example.com";
+  const ask = (url = "/auth/email-otp/send-verification-otp", token?: string) => s.browser().call("POST", url, { email, type: "sign-in" }, token ? { "x-captcha-response": token } : {});
 
   // Without an answer, also when the address is written another way.
-  for (const url of ["/auth/sign-up/email", "/auth/sign-up/email/", "/auth//sign-up/email", "/auth/sign-up/email?x=1", "/auth/sign-up/%65mail", "/auth/sign-up/email%2F", "/auth/./sign-up/email", "/auth/SIGN-UP/EMAIL"]) {
-    expect((await signUp(url)).status, url).toBeGreaterThanOrEqual(400);
-    expect(await exists(), url).toBe(false);
+  for (const url of ["/auth/email-otp/send-verification-otp", "/auth/email-otp/send-verification-otp/", "/auth//email-otp/send-verification-otp", "/auth/email-otp/send-verification-otp?x=1", "/auth/email-otp/send-verification%2Dotp", "/auth/email-otp/send-verification-otp%2F", "/auth/./email-otp/send-verification-otp", "/auth/EMAIL-OTP/send-verification-otp"]) {
+    expect((await ask(url)).status, url).toBeGreaterThanOrEqual(400);
   }
   expect(asked).toEqual([]);
 
-  for (const wrong of [{ success: false, "error-codes": ["timeout-or-duplicate"] }, { success: true, action: "login", hostname: "localhost" }, { success: true, action: "signup", hostname: "evil.example" }]) {
+  for (const wrong of [{ success: false, "error-codes": ["timeout-or-duplicate"] }, { success: true, action: "login", hostname: "localhost" }, { success: true, action: "account", hostname: "evil.example" }]) {
     answer = wrong;
-    expect((await signUp(undefined, "token")).json.code).toBe("VERIFICATION_FAILED");
+    expect((await ask(undefined, "token")).json.code).toBe("VERIFICATION_FAILED");
   }
-  expect(await exists()).toBe(false);
+  expect(s.mails(email)).toEqual([]);
 
-  answer = { success: true, action: "signup", hostname: "localhost" };
-  expect((await signUp(undefined, "token")).status).toBe(200);
-  expect(await exists()).toBe(true);
+  answer = { success: true, action: "account", hostname: "localhost" };
+  expect((await ask(undefined, "token")).status).toBe(200);
+  expect(s.mails(email)).toHaveLength(1);
   expect(asked.at(-1)).toMatchObject({ secret: "the-secret", response: "token", remoteip: expect.stringMatching(/^10\.0\.0\./) });
-  // Signing in has no check.
-  expect((await s.browser().post("/auth/sign-in/email", { email: person.email, password: PASSWORD })).json.code).toBe("EMAIL_NOT_VERIFIED");
-}, 30_000);
+});
 
 test("a copyright claim is read by a person, and an accepted one takes the game offline", async () => {
-  // Accounts straight in the database, because sign-up has the check on here.
+  vi.stubGlobal("fetch", async () => Response.json({ success: true, action: "account", hostname: "localhost" }));
   const account = async (email: string, name: string, role: "player" | "admin" = "player") => {
-    await s.ctx.auth.api.signUpEmail({ body: { email, password: PASSWORD, name, adult: true } });
-    const [row] = await s.ctx.db.update(user).set({ emailVerified: true, role }).where(eq(user.email, email)).returning();
-    const b = s.browser();
-    expect((await b.post("/auth/sign-in/email", { email, password: PASSWORD })).status).toBe(200);
+    const b = await s.signIn(email, name);
+    const [row] = await s.ctx.db.update(user).set({ role }).where(eq(user.email, email)).returning();
     return { b, id: row!.id };
   };
   const [dev, admin] = await Promise.all([account("dev@example.com", "Dev"), account("admin@example.com", "Admin", "admin")]);
@@ -125,10 +114,11 @@ test("a copyright claim is read by a person, and an accepted one takes the game 
 
   expect((await send()).status).toBe(201);
   expect((await send({ game: "mango-drop" })).status).toBe(201);
-  await expect.poll(async () => (await mails("admin@example.com")).join()).toContain("Copyright claim: Mango Drop");
+  await s.settled();
+  expect(s.mails("admin@example.com").join()).toContain("Copyright claim: Mango Drop");
   // The receipt goes to an address nobody confirmed, so it cannot carry someone's own message.
-  await expect.poll(async () => (await mails("asha@example.com")).length).toBe(2);
-  expect((await mails("asha@example.com")).join()).not.toContain("asha.example");
+  expect(s.mails("asha@example.com")).toHaveLength(2);
+  expect(s.mails("asha@example.com").join()).not.toContain("asha.example");
 
   const open = async () => (await admin.b.get("/v1/admin/overview")).json.claims;
   const [first, second] = await open();
@@ -141,16 +131,18 @@ test("a copyright claim is read by a person, and an accepted one takes the game 
   expect((await decide(first.id, { decision: "accepted" })).status).toBe(200);
   expect((await decide(first.id, { decision: "refused", note: "Changed my mind about it" })).status).toBe(409);
   expect((await s.browser().get("/v1/games/mango-drop")).status).toBe(404);
-  expect(JSON.parse(await readFile(path.join(s.dataDir, "storage/live/mango-drop.json"), "utf8"))).toMatchObject({ status: "suspended" });
-  await expect.poll(async () => (await mails("dev@example.com")).join()).toContain("taken down after a copyright claim");
-  const told = (await mails("dev@example.com")).join();
+  expect(await s.release("mango-drop")).toMatchObject({ status: "suspended" });
+  await s.settled();
+  const told = s.mails("dev@example.com").join();
+  expect(told).toContain("taken down after a copyright claim");
   expect(told).toContain("https://asha.example/mangoes");
   expect(told).not.toContain("asha@example.com");
-  await expect.poll(async () => (await mails("asha@example.com")).join()).toContain("Mango Drop is offline");
+  expect(s.mails("asha@example.com").join()).toContain("Mango Drop is offline");
 
   // The next one shows that this studio did it before.
   expect(await open()).toMatchObject([{ id: second.id, earlier: 1, status: "suspended" }]);
   expect((await decide(second.id, { decision: "refused", note: "This is the same claim again" })).status).toBe(200);
-  await expect.poll(async () => (await mails("asha@example.com")).join()).toContain("This is the same claim again");
+  await s.settled();
+  expect(s.mails("asha@example.com").join()).toContain("This is the same claim again");
   expect(await open()).toEqual([]);
 }, 30_000);

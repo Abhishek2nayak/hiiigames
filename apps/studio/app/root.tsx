@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
 import { EarlyPresses } from "@hiii/ui/early";
 import { fontLinks } from "@hiii/ui/fonts";
+import { pictures } from "@hiii/ui/server/pictures";
 import { ToyDefs } from "@hiii/ui/toys";
 import type { ReactNode } from "react";
 import { isRouteErrorResponse, Links, Outlet, Scripts, ScrollRestoration } from "react-router";
@@ -17,7 +17,7 @@ export const loader = () => ({
   reviews: adminEnabled(),
   google: Boolean(process.env.GOOGLE_CLIENT_ID),
   turnstile: process.env.TURNSTILE_SITE_KEY ?? "",
-  welcome: existsSync("public/assets/welcome.webp") ? "/assets/welcome.webp" : null,
+  welcome: pictures().welcome ?? null,
 });
 
 export function Layout({ children }: { children: ReactNode }) {

@@ -66,3 +66,10 @@ test.each(["..%2Fsecret", "a/../b", "a%5Cb", ".env", "a//b", "", "%E0%A4%A", "a%
   "rejects the path %j",
   (path) => expect(cleanPath(path)).toBeNull(),
 );
+
+test("without a domain of its own, the name of the Worker follows the game's", async () => {
+  const store: GameStore = { getRelease: async (id) => (id === "three-dots" ? { version: "v2", status: "live" } : null), getFile: async () => "data", getSdk: async () => null };
+  const get = (host: string) => handleRequest(new Request(`https://${host}/v/v2/index.html`), store, SITE, "-hiii-play");
+  expect((await get("three-dots-hiii-play.someone.workers.dev")).status).toBe(200);
+  for (const host of ["three-dots.someone.workers.dev", "hiii-play.someone.workers.dev", "-hiii-play.someone.workers.dev", "other-hiii-play.someone.workers.dev"]) expect((await get(host)).status, host).toBe(404);
+});

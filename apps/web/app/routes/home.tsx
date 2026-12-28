@@ -9,11 +9,12 @@ import { Picture } from "@/components/picture";
 import { Surprise } from "@/components/surprise";
 import { listGames } from "@/lib/games.server";
 import type { Route } from "./+types/home";
+import { GUEST_MODE } from "@/lib/features";
 
 const promises: { name: string; toy: ToyName; color: string; title: string; text: string }[] = [
   { name: "promise-ads", toy: "shield", color: "#ffd23f", title: "No ad before you play", text: "Press Play and the game opens. Nothing sits in between, and nothing cuts into your round." },
-  { name: "promise-saves", toy: "bag", color: "#ff9dbf", title: "Your progress comes along", text: "Start as a guest. Sign in later and your saves move to your account, ready on any device." },
-  { name: "promise-speed", toy: "watch", color: "#5fe0b7", title: "Know before you load", text: "Every game shows how big it is, and how fast it really opens once enough people have played." },
+  { name: "promise-saves", toy: "bag", color: "#ff9dbf", title: GUEST_MODE ? "Pick up where you left off" : "Your progress comes along", text: GUEST_MODE ? "Games that support saves keep your progress in this browser. Come back on the same device to keep playing." : "Start as a guest. Sign in later and your saves move to your account, ready on any device." },
+  { name: "promise-speed", toy: "watch", color: "#5fe0b7", title: GUEST_MODE ? "A quick break, anywhere" : "Know before you load", text: GUEST_MODE ? "Play on your phone or computer. Read the controls, press Play, and try something new." : "Every game shows how big it is, and how fast it really opens once enough people have played." },
 ];
 
 export async function loader() {
@@ -66,9 +67,9 @@ export default function Home({ loaderData: { popular, fresh } }: Route.Component
       <section className="mx-auto mt-14 max-w-[1240px] px-3 sm:px-6">
         <div className="rays grid items-center gap-6 rounded-[36px] bg-lime p-6 sm:p-12 lg:grid-cols-[1.3fr_1fr]" style={{ "--rays-y": "50%" } as React.CSSProperties}>
           <div>
-            <h2 className="sticker text-4xl leading-[1.08] sm:text-6xl">Made a game? Put it here</h2>
-            <p className="mt-4 max-w-lg text-lg leading-7 font-medium">Drop in a ZIP and play it on our site a moment later. A person reviews it and always tells you why. It stays yours, and you can publish it anywhere else too.</p>
-            <Link to="/developers" className="btn btn-primary btn-large mt-6">How it works</Link>
+            <h2 className="sticker text-4xl leading-[1.08] sm:text-6xl">{GUEST_MODE ? "Eight games. One more round?" : "Made a game? Put it here"}</h2>
+            <p className="mt-4 max-w-lg text-lg leading-7 font-medium">{GUEST_MODE ? "A little collection of games made by hiiigames. Race down a lane, serve some tea, clear a board, or try your luck with a kite." : "Drop in a ZIP and play it on our site a moment later. A person reviews it and always tells you why. It stays yours, and you can publish it anywhere else too."}</p>
+            <Link to={GUEST_MODE ? "/search" : "/developers"} className="btn btn-primary btn-large mt-6">{GUEST_MODE ? "Find your next game" : "How it works"}</Link>
           </div>
           <Picture name="developers" className="mx-auto aspect-square w-full max-w-80" toy="box" />
         </div>

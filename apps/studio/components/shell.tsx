@@ -9,7 +9,7 @@ const Me = createContext<User | null>(null);
 /** The signed-in person. Only used inside pages that need an account. */
 export const useMe = () => useContext(Me)!;
 
-const PUBLIC = ["/signin", "/reset-password", "/agreement"];
+const PUBLIC = ["/signin", "/agreement"];
 
 export function Shell({ siteOrigin, reviews, children }: { siteOrigin: string; reviews: boolean; children: ReactNode }) {
   const user = useUser();

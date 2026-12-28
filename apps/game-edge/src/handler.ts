@@ -3,10 +3,10 @@
  * Game code is untrusted: every response carries the headers that keep it contained.
  */
 
+import type { Release } from "./files.ts";
 import { CONTENT_TYPES, cleanPath } from "./paths.ts";
 
-/** `game` names the folder when it differs from the subdomain, as it does for previews. */
-export type Release = { version: string; status: "live" | "suspended"; game?: string };
+export type { Release };
 
 export interface GameStore {
   getRelease(gameId: string): Promise<Release | null>;
@@ -17,7 +17,7 @@ export interface GameStore {
 const GAME_ID = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const SDK_PATH = "/_hiii/sdk/v1.js";
 
-function securityHeaders(siteOrigins: string): Record<string, string> {
+export function gameSecurityHeaders(siteOrigins: string): Record<string, string> {
   return {
     "Content-Security-Policy": [
       "default-src 'self' data: blob:",
@@ -62,9 +62,11 @@ export async function handleRequest(
   store: GameStore,
   /** Pages that may show games: the player site and the studio, separated by a space. */
   siteOrigins: string,
+  /** What follows the game's name in the first part of the address, when games have no domain of their own. */
+  idSuffix = "",
 ): Promise<Response> {
   const url = new URL(request.url);
-  const base = securityHeaders(siteOrigins);
+  const base = gameSecurityHeaders(siteOrigins);
 
   const respond = (status: number, body: BodyInit | null, headers: Record<string, string>) =>
     new Response(request.method === "HEAD" ? null : body, {
@@ -83,7 +85,8 @@ export async function handleRequest(
   // A service worker could keep a suspended game alive in the player's browser.
   if (request.headers.has("Service-Worker")) return fail(403, "Service workers are not allowed");
 
-  const gameId = url.hostname.split(".")[0] ?? "";
+  const label = url.hostname.split(".")[0] ?? "";
+  const gameId = label.endsWith(idSuffix) ? label.slice(0, label.length - idSuffix.length) : "";
   if (!GAME_ID.test(gameId)) return fail(404, "Game not found");
 
   const release = await store.getRelease(gameId);
