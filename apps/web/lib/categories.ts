@@ -1,6 +1,6 @@
 import type { ToyName } from "@hiii/ui/toys";
 
-/** `color` fills the category's page and tile. All of them carry navy text. */
+/** `color` lights the top of the category's page. */
 export const CATEGORIES: { id: string; name: string; heading: string; toy: ToyName; color: string }[] = [
   { id: "action", name: "Action", heading: "Action games", toy: "flame", color: "#ff8a5c" },
   { id: "arcade", name: "Arcade", heading: "Arcade games", toy: "joystick", color: "#4fd2f5" },

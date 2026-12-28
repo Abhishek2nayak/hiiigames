@@ -86,7 +86,7 @@ function useCloudSaves(gameId: string, mine: () => Promise<Mine | null>) {
   }), [mine]);
 }
 
-export function PlayArea({ game, origin, poster }: { game: Game; origin: string; poster: ReactNode }) {
+export function PlayArea({ game, origin, poster, intro }: { game: Game; origin: string; poster: ReactNode; intro: ReactNode }) {
   const navigate = useNavigate();
   const [mine, setMine] = useState<Mine | null>(null);
   const [copied, setCopied] = useState(false);
@@ -128,22 +128,22 @@ export function PlayArea({ game, origin, poster }: { game: Game; origin: string;
     }
   };
   const icon = { size: 22, strokeWidth: 2.25, "aria-hidden": true } as const;
-  const tool = "press flex h-12 min-w-12 items-center justify-center gap-2 rounded-control px-3 font-semibold hover:bg-raised aria-pressed:bg-ink aria-pressed:text-sun";
+  const tool = "press flex h-12 min-w-12 items-center justify-center gap-2 rounded-xl bg-white/10 px-3 font-semibold hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-ink";
 
   return (
     <>
       <GamePlayer
-        title={game.title} origin={origin} poster={poster} saves={saves}
-        className="h-[min(76svh,46rem)] min-h-80 border-[6px] border-card shadow-[0_6px_0_rgb(16_34_90/0.14)] max-sm:h-[70svh] sm:w-full"
+        title={game.title} origin={origin} poster={poster} intro={intro} saves={saves}
+        className="h-[min(76svh,46rem)] min-h-80 max-sm:h-[70svh] sm:w-full"
         onStart={() => { addRecent(game.slug); session.start(); }}
         onReady={session.ready}
       />
       <div className="panel mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3.5 sm:py-4">
         <div>
-          <h1 className="text-3xl leading-tight sm:text-4xl">{game.title}</h1>
+          <h1 className="text-2xl leading-tight sm:text-3xl">{game.title}</h1>
           <p className="text-soft">by <Link className="hover:text-text hover:underline" to={`/studio/${game.studio.slug}`}>{game.studio.name}</Link></p>
         </div>
-        <div className="-mx-2 flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={tool} aria-pressed={mine?.rating === 1} aria-label="Like" onClick={() => rate(1)}><ThumbsUp {...icon} />{game.rating !== null && <span className="tabular-nums">{game.rating}%</span>}</button>
           <button type="button" className={tool} aria-pressed={mine?.rating === -1} aria-label="Dislike" onClick={() => rate(-1)}><ThumbsDown {...icon} /></button>
           <button type="button" className={tool} aria-pressed={Boolean(mine?.favourite)} aria-label="Favourite" onClick={() => withAccount(async (now) => {
@@ -165,7 +165,7 @@ function ReportDialog({ dialog, game }: { dialog: React.RefObject<HTMLDialogElem
   const { busy, error, run } = useAction();
   const [sent, setSent] = useState(false);
   return (
-    <dialog ref={dialog} aria-labelledby="report-title" className="m-auto w-[min(26rem,calc(100vw-2rem))] pop-in rounded-card bg-card p-6 text-text backdrop:bg-ink/60">
+    <dialog ref={dialog} aria-labelledby="report-title" className="m-auto w-[min(26rem,calc(100vw-2rem))] pop-in rounded-card bg-card p-6 text-text backdrop:bg-black/70">
       <h2 id="report-title" className="text-2xl">{sent ? "Report sent" : `Report ${game.title}`}</h2>
       {sent ? <p className="mt-2 text-soft">Thank you. A person on our team will look at it.</p> : (
         <form id="report" className="mt-4 space-y-4" onSubmit={(event) => {

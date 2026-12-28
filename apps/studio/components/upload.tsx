@@ -6,7 +6,7 @@ import { FileArchive } from "lucide-react";
 import { useState } from "react";
 import { size } from "@/lib/format";
 
-const MAX_BYTES = 100 * 1024 ** 2;
+const MAX_BYTES = 20 * 1024 ** 2;
 
 /** XMLHttpRequest, because fetch cannot report upload progress. */
 function send(url: string, file: File, onProgress: (part: number) => void) {
@@ -28,7 +28,7 @@ function send(url: string, file: File, onProgress: (part: number) => void) {
 
 /** Sends one ZIP to an existing game. The check starts by itself afterwards. */
 export async function uploadVersion(gameId: string, file: File, notes: string, onProgress: (part: number) => void) {
-  if (file.size > MAX_BYTES) throw new ApiError(413, "too_large", "The ZIP is larger than 100 MB");
+  if (file.size > MAX_BYTES) throw new ApiError(413, "too_large", "The ZIP is larger than 20 MB");
   onProgress(0);
   const { uploadUrl } = await api<{ uploadUrl: string }>(`/v1/studio/games/${gameId}/versions`, { body: { notes } });
   await send(uploadUrl, file, onProgress);
@@ -37,11 +37,11 @@ export async function uploadVersion(gameId: string, file: File, notes: string, o
 export function DropZone({ file, busy, part, onFile }: { file: File | null; busy: boolean; part: number; onFile: (file: File | null) => void }) {
   const [over, setOver] = useState(false);
   return (
-    <label className={`relative flex min-h-44 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[22px] border-[3px] border-dashed p-5 text-center transition-[background-color,border-color,transform] duration-200 focus-within:border-royal ${over ? "scale-[1.02] border-royal bg-[#fff3c4]" : "border-ink/25 bg-raised hover:border-royal"}`}
+    <label className={`relative flex min-h-56 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[22px] border-[3px] border-dashed p-5 text-center transition-[background-color,border-color,transform] duration-200 focus-within:border-sun ${over ? "scale-[1.02] border-sun bg-sun/15" : "border-white/25 bg-white/5 hover:border-sun hover:bg-white/8"}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) onFile(e.dataTransfer.files[0] ?? null); }}>
-      {file ? <FileArchive size={48} strokeWidth={1.75} aria-hidden className="pop-in text-royal" /> : <Toy name="box" className={`size-20 ${over ? "toy-hop" : ""}`} />}
+      {file ? <FileArchive size={48} strokeWidth={1.75} aria-hidden className="pop-in text-sun" /> : <Toy name="box" className={`size-20 ${over ? "toy-hop" : ""}`} />}
       <span className={`mt-2 max-w-full text-lg leading-6 font-semibold text-balance ${file ? "truncate" : ""}`}>{file ? file.name : "Drop your ZIP here, or choose it"}</span>
-      <span className="text-sm text-muted tabular-nums">{busy && file ? `Uploading ${Math.round(part * 100)}%` : file ? `${size(file.size)}. Choose again to replace it` : "Up to 100 MB, with index.html at the top"}</span>
+      <span className="text-sm text-muted tabular-nums">{busy && file ? `Uploading ${Math.round(part * 100)}%` : file ? `${size(file.size)}. Choose again to replace it` : "HTML5 games, up to 20 MB"}</span>
       {busy && file && <span aria-hidden className="absolute inset-x-0 bottom-0 h-3 origin-left bg-good transition-transform duration-200" style={{ transform: `scaleX(${part})` }} />}
       <input type="file" name="zip" accept=".zip,application/zip" aria-label="Game ZIP" disabled={busy} className="sr-only" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
     </label>
@@ -64,7 +64,7 @@ export function Upload({ gameId, first, onDone }: { gameId: string; first: boole
         form.reset();
       }).then(onDone);
     }}>
-      <h2 className="mb-4 text-2xl">{first ? "Upload your game" : "Upload a new version"}</h2>
+      <h2 className="poster mb-5 text-3xl">{first ? "Upload your game" : "Upload a new version"}</h2>
       <DropZone file={file} busy={busy} part={part} onFile={setFile} />
       {file && <label className="mt-4 block"><span className="font-semibold">What changed</span><input name="notes" maxLength={500} placeholder={first ? "First version" : ""} className="field mt-1.5 h-12" /></label>}
       <div className="mt-4 empty:hidden"><Problem>{error?.message}</Problem></div>

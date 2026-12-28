@@ -1,1 +1,13 @@
-@import "@hiii/ui/theme.css";
+@import "@hiii/ui/night.css";
+
+/* The rail and the panels stand on the same grid as the player site. */
+.studio-back { background: #07080f; }
+.btn-primary { background: linear-gradient(180deg, #ffe07a, #ffc21a 45%, #ff9d00); }
+@media (hover: hover) { .btn-primary:not(:disabled):hover { background: linear-gradient(180deg, #ffe88f, #ffcc3a 45%, #ffab1f); } }
+.panel { background: #131624; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
+.studio-title { font-size: clamp(40px, 5.4vw, 68px); }
+.lit { background: radial-gradient(100% 130% at 92% 0%, color-mix(in oklab, var(--tint) 80%, #0d0f1a), color-mix(in srgb, var(--tint) 30%, #0d0f1a) 48%, color-mix(in srgb, var(--tint) 12%, #0d0f1a)); }
+.game-tile { transition: transform 260ms var(--ease-out), filter 260ms; }
+@media (hover: hover) { .game-tile:hover { transform: translateY(-6px); filter: drop-shadow(0 0 18px color-mix(in oklab, var(--tint) 70%, transparent)); } }
+/* The welcome picture stands beside the form when there is room. */
+@media (width >= 64rem) { .beside-form .narrow-picture { display: none; } }

@@ -1,0 +1,80 @@
+@import "@fontsource-variable/saira/wdth.css";
+@import "@fontsource-variable/saira/wdth-italic.css";
+@import "./theme.css";
+
+/* The look of both sites: a dark room, lit in one colour. `--tint` is that colour. On the player site it follows the game in front. */
+@property --tint { syntax: "<color>"; inherits: true; initial-value: #2b7bff; }
+
+@theme inline {
+  --color-page: #07080f;
+  --color-card: #11131f;
+  --color-raised: #1d2133;
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-ink: #0a0c13;
+  --color-text: #ffffff;
+  --color-soft: #c5cbda;
+  --color-muted: #9ba3b8;
+  --color-royal: #9db8ff;
+  --color-good: #46d9a0;
+  --color-bad: #ff8d7c;
+  --font-display: "Saira Variable", "Figtree Variable", system-ui, sans-serif;
+  --radius-control: 12px;
+  --radius-card: 22px;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; color-scheme: dark; scroll-padding-top: 108px; scrollbar-color: #3a4154 transparent; }
+  h1, h2, h3 { font-weight: 800; font-stretch: 78%; letter-spacing: -0.005em; }
+}
+
+/* Outside the layers on purpose: these replace the toy look of the shared buttons and panels. */
+.font-display { font-weight: 800; font-stretch: 78%; letter-spacing: -0.005em; }
+.poster { font-family: "Saira Variable", system-ui, sans-serif; font-style: italic; font-weight: 900; font-stretch: 82%; line-height: 0.88; letter-spacing: -0.02em; text-transform: uppercase; }
+.wordmark { font-family: "Bagel Fat One", system-ui, sans-serif; font-weight: 400; font-stretch: normal; letter-spacing: 0; }
+.btn { background-image: none; box-shadow: none; transform: none; border-radius: 14px; font-weight: 700; transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out); }
+.btn:not(.btn-primary) { background-color: rgb(255 255 255 / 0.13); }
+.btn-primary { background-color: #fff; color: #0a0c13; }
+.btn-large { border-radius: 16px; }
+.btn:not(:disabled):active { transform: scale(0.97); }
+.panel { box-shadow: none; }
+.field { background-color: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+.field:focus { box-shadow: inset 0 0 0 2px #fff; }
+select.field option { background: #161a25; }
+.rays::before { display: none; }
+.game-loading { background: color-mix(in oklab, var(--tint) 45%, #07080f); }
+@media (hover: hover) {
+  .btn:not(:disabled):hover { transform: none; box-shadow: none; }
+  .btn:not(.btn-primary):not(:disabled):hover { background-color: rgb(255 255 255 / 0.22); }
+  .btn-primary:not(:disabled):hover { background-color: #dfe6f7; }
+}
+
+/* Cut corners and a lit edge: every picture on the site sits in this frame. */
+.frame, .frame-in { --cut: 20px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.frame { padding: 2px; background: linear-gradient(135deg, color-mix(in oklab, var(--tint) 80%, #fff), color-mix(in oklab, var(--tint) 34%, #10121e) 38%, color-mix(in oklab, var(--tint) 34%, #10121e) 62%, var(--tint)); transition: background-color 240ms; }
+.frame-in { background: #0d0f1a; isolation: isolate; overflow: clip; }
+.play-key { font-family: "Saira Variable", system-ui, sans-serif; font-style: italic; font-weight: 850; font-stretch: 92%; text-transform: uppercase; color: #0a0c13; background: linear-gradient(180deg, #ffe07a, #ffc21a 45%, #ff9d00); clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); transition: transform 200ms var(--ease-out), filter 200ms; }
+.play-key:active { transform: scale(0.96); }
+.play-key:focus-visible { outline: 3px solid #0a0c13; outline-offset: -7px; }
+@media (hover: hover) { .play-key:hover { filter: brightness(1.1) saturate(1.1); transform: scale(1.05); } }
+
+/* A fine grid for the back of a page. Lights run along its lines, and the lines near the mouse light up. */
+:root { --cell: 84px; }
+.grid-lines { left: calc(50% - 24 * var(--cell)); width: calc(48 * var(--cell)); background: linear-gradient(to right, rgb(255 255 255 / 0.085) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.085) 1px, transparent 1px); background-size: var(--cell) var(--cell); }
+.grid-light { mask-image: radial-gradient(320px circle at var(--mx, 50%) var(--my, 10%), #000, transparent); }
+.grid-light .grid-lines { background-image: linear-gradient(to right, var(--tint) 1px, transparent 1px), linear-gradient(to bottom, var(--tint) 1px, transparent 1px); }
+.run-along { left: calc(50% - 60vw); top: calc(var(--line) * var(--cell) - 1px); width: 260px; height: 3px; background: linear-gradient(to right, transparent, var(--tint) 70%, #fff); animation: run-along var(--time) linear var(--start) infinite; }
+.run-down { left: calc((15 + var(--line)) * var(--cell) - 1px); top: -240px; width: 3px; height: 240px; background: linear-gradient(to bottom, transparent, var(--tint) 70%, #fff); animation: run-down var(--time) linear var(--start) infinite; }
+@keyframes run-along { to { transform: translateX(130vw); } }
+@keyframes run-down { to { transform: translateY(1300px); } }
+@media (prefers-reduced-motion: reduce) { .run-along, .run-down { display: none; } }
+@media (width < 40rem) { :root { --cell: 56px; } }
+
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes ring { to { --turn: 360deg; } }
+
+.enter { animation: enter 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes enter { from { opacity: 0; transform: translateY(26px); } }
+
+/* The one thing to press on a form. */
+.btn-primary.btn-large { background: linear-gradient(180deg, #ffe07a, #ffc21a 45%, #ff9d00); }
+@media (hover: hover) { .btn-primary.btn-large:not(:disabled):hover { background: linear-gradient(180deg, #ffe88f, #ffcc3a 45%, #ffab1f); } }

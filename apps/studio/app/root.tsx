@@ -27,7 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#dcf6fd" />
+        <meta name="theme-color" content="#07080f" />
         <meta name="robots" content="noindex" />
         <Links />
       </head>

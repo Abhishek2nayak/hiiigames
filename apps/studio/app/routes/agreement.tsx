@@ -13,8 +13,8 @@ export default function AgreementPage() {
   return (
     <article className="panel mx-auto my-8 max-w-2xl sm:p-10 text-soft">
       <title>Developer agreement | hiiigames Studio</title>
-      <h1 className="text-4xl text-text">Developer agreement</h1>
-      <p className="mt-3 rounded-control bg-[#ffe48a] px-4 py-3 font-medium text-text">Draft. A lawyer has not checked this text yet.</p>
+      <h1 className="poster text-5xl text-text">Developer agreement</h1>
+      <p className="mt-5 rounded-control bg-sun px-4 py-3 font-medium text-ink">Draft. A lawyer has not checked this text yet.</p>
       {parts.map(([title, text]) => <section key={title} className="mt-6"><h2 className="text-xl text-text">{title}</h2><p className="mt-1">{text}</p></section>)}
     </article>
   );

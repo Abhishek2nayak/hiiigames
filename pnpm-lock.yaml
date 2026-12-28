@@ -384,6 +384,9 @@ importers:
       '@fontsource-variable/figtree':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource-variable/saira':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/bagel-fat-one':
         specifier: ^5.3.1
         version: 5.3.1
@@ -990,6 +993,9 @@ packages:
 
   '@fontsource-variable/figtree@5.3.1':
     resolution: {integrity: sha512-TIXA8zIYPrUg5Vk3dNvKxRcQdUxx8rXs4UWPg6/YCb1C5WhxQjsVc9KUMRAtyjiD1+Q7MZi13/34AbGTJWkiLw==}
+
+  '@fontsource-variable/saira@5.3.1':
+    resolution: {integrity: sha512-bryeUeS7jdNZqt70K0DuigSiZorfhnBtpCdR0gAgBlf1eOYUYwGA3gJVpQHoKRXj/rwv5KWKrlDU+r7YmNcOng==}
 
   '@fontsource/bagel-fat-one@5.3.1':
     resolution: {integrity: sha512-J1G6hyF0Ei/pJc4dNCdnA9t8xoZ9BihQ8ObSJG8XhllC0NFxTSOEu8NfNKBDAAmyQMD3QhUayzGmH1aGRLw6Qg==}
@@ -3330,6 +3336,8 @@ snapshots:
       toad-cache: 3.7.4
 
   '@fontsource-variable/figtree@5.3.1': {}
+
+  '@fontsource-variable/saira@5.3.1': {}
 
   '@fontsource/bagel-fat-one@5.3.1': {}
 

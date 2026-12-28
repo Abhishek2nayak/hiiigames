@@ -2,5 +2,5 @@
 export function Thumb({ cover, title, className = "" }: { cover: string | null; title: string; className?: string }) {
   const shape = `aspect-[4/3] shrink-0 rounded-[14px] ${className}`;
   if (cover) return <img src={`/api/v1/covers/${cover}`} alt="" className={`object-cover ${shape}`} />;
-  return <span aria-hidden className={`grid place-items-center bg-sky/25 font-display text-lg text-ink ${shape}`}>{title.slice(0, 2)}</span>;
+  return <span aria-hidden className={`grid place-items-center lit poster text-3xl text-white ${shape}`}>{title.slice(0, 2)}</span>;
 }

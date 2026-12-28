@@ -178,7 +178,7 @@ export function studioRoutes(app: FastifyInstance, ctx: Context) {
     const meter = new Transform({
       transform(chunk: Buffer, _encoding, done) {
         size += chunk.length;
-        done(size > LIMITS.zipBytes ? new HttpError(413, "too_large", "The ZIP is larger than 100 MB") : null, chunk);
+        done(size > LIMITS.zipBytes ? new HttpError(413, "too_large", "The ZIP is larger than 20 MB") : null, chunk);
       },
     });
     try {

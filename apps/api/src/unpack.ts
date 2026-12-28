@@ -7,7 +7,7 @@ import { CONTENT_TYPES, cleanPath } from "@hiii/game-edge/paths";
 import yauzl, { type Entry, type ZipFile } from "yauzl";
 import { createInspector, disguise } from "./inspect.ts";
 
-export const LIMITS = { zipBytes: 100 * 1024 ** 2, bytes: 250 * 1024 ** 2, files: 1500 };
+export const LIMITS = { zipBytes: 20 * 1024 ** 2, bytes: 250 * 1024 ** 2, files: 1500 };
 
 const ENGINE_FILES = "data bin unityweb br gz pck mem map atlas fnt skel glb gltf obj mtl ktx2 basis webmanifest md csv tmx tsx glsl frag vert wgsl".split(" ");
 const ALLOWED = new Set([...Object.keys(CONTENT_TYPES), ...ENGINE_FILES]);

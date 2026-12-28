@@ -9,8 +9,8 @@ const SLOW_AFTER_MS = 15_000;
 /** Games without our SDK cannot say they are ready, so they are shown a moment after their page loads. */
 const NO_SDK_WAIT_MS = 2500;
 
-export function GamePlayer({ title, origin, poster, saves, onStart, onReady, className = "" }: {
-  title: string; origin: string; poster: ReactNode; saves?: Saves | undefined; onStart?: () => void; /** Called with the time from pressing Play until the game was ready. */
+export function GamePlayer({ title, origin, poster, intro, saves, onStart, onReady, className = "" }: {
+  title: string; origin: string; poster: ReactNode; /** Shown above the Play button. */ intro?: ReactNode; saves?: Saves | undefined; onStart?: () => void; /** Called with the time from pressing Play until the game was ready. */
   onReady?: (ms: number) => void; className?: string;
 }) {
   const [started, setStarted] = useState(false);
@@ -87,7 +87,7 @@ export function GamePlayer({ title, origin, poster, saves, onStart, onReady, cla
             )}
           </div>
           {status !== "ready" && (
-            <div role="status" className="absolute inset-0 rays grid place-items-center bg-sky p-6 text-center">
+            <div role="status" className="game-loading absolute inset-0 rays grid place-items-center bg-sky p-6 text-center">
               {status === "loading" ? (
                 <div>
                   <Pals className="mx-auto h-32 sm:h-44" />
@@ -106,7 +106,8 @@ export function GamePlayer({ title, origin, poster, saves, onStart, onReady, cla
       ) : (
         <button type="button" aria-label={`Play ${title}`} className="group relative size-full" onClick={() => { setStarted(true); onStart?.(); }}>
           {poster}
-          <span className="absolute inset-0 grid place-items-center bg-ink/25 transition-colors group-hover:bg-ink/10">
+          <span className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-ink/25 transition-colors group-hover:bg-ink/10">
+            {intro}
             <span className="btn btn-primary btn-large px-10 font-display text-2xl font-normal group-hover:scale-105"><Play size={22} fill="currentColor" strokeWidth={0} aria-hidden /> Play</span>
           </span>
         </button>

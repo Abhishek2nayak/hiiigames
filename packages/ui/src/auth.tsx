@@ -34,6 +34,7 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
   const [email, setEmail] = useState("");
   const [person, setPerson] = useState("");
   const [tries, setTries] = useState(0);
+  const [length, setLength] = useState(0);
   const { busy, error, run } = useAction();
   // A full page load, so nothing from the signed-out state is kept.
   const done = () => location.assign(next);
@@ -66,10 +67,18 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
   if (step === "sent" || step === "forgot-sent") {
     return (
       <Narrow title="Check your email">
-        <p className="text-soft">
-          {step === "sent" ? `We sent a link to ${email}. Open it to confirm your email, then sign in.` : `If ${email} has an account, a link to choose a new password is on its way.`}
-        </p>
-        <button type="button" className="btn mt-6" onClick={() => setStep("in")}>Back to sign in</button>
+        {step === "sent" ? (
+          <ol className="space-y-3 font-medium [counter-reset:n] [&>li]:flex [&>li]:gap-3 [&>li]:[counter-increment:n] [&>li]:before:grid [&>li]:before:size-7 [&>li]:before:shrink-0 [&>li]:before:place-items-center [&>li]:before:rounded-lg [&>li]:before:bg-sun [&>li]:before:text-sm [&>li]:before:font-bold [&>li]:before:text-ink [&>li]:before:content-[counter(n)]">
+            <li><span className="min-w-0 break-words">Open the email we sent to {email}</span></li>
+            <li>Press the link in it</li>
+            <li>Sign in here</li>
+          </ol>
+        ) : <p className="text-soft">If {email} has an account, a link to choose a new password is on its way.</p>}
+        <p className="mt-4 text-sm text-muted">Nothing there after a minute? Look in the spam folder.</p>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          {/@(gmail|googlemail)\.com$/i.test(email) && <a href="https://mail.google.com" target="_blank" rel="noreferrer" className="btn btn-primary">Open Gmail</a>}
+          <button type="button" className="btn" onClick={() => setStep("in")}>Back to sign in</button>
+        </div>
       </Narrow>
     );
   }
@@ -111,6 +120,7 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
           <Problem>{error?.message}</Problem>
           <button className="btn btn-primary btn-large w-full" disabled={busy}>Send link</button>
         </form>
+        <button type="button" className="mt-6 text-soft underline underline-offset-4 hover:text-text" onClick={() => setStep("in")}>Back to sign in</button>
       </Narrow>
     );
   }
@@ -118,7 +128,10 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
   const signUp = step === "up";
   return (
     <Narrow title={signUp ? "Create your account" : "Sign in"}>
-      {notice && <p role="alert" className="mb-5 rounded-control bg-[#ffe48a] px-4 py-3 font-medium">{notice}</p>}
+      <div role="tablist" aria-label="Sign in or join" className="mb-6 grid grid-cols-2 gap-1 rounded-[15px] bg-black/35 p-1">
+        {([["in", "Sign in"], ["up", "Create account"]] as const).map(([to, label]) => <button key={to} type="button" role="tab" aria-selected={step === to} onClick={() => setStep(to)} className={`h-11 rounded-xl font-bold transition-colors ${step === to ? "bg-white text-ink" : "text-soft hover:text-white"}`}>{label}</button>)}
+      </div>
+      {notice && <p role="alert" className="mb-5 rounded-control bg-[#ffe48a] px-4 py-3 font-medium text-ink">{notice}</p>}
       {google && (
         <>
           <GoogleButton busy={busy} onClick={() => { setNotice(null); if (signUp) setStep("age"); else void withGoogle(false); }} />
@@ -153,18 +166,13 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
       >
         {signUp && <Field label="Name" name="name" autoComplete="nickname" maxLength={40} required />}
         <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={email} required />
-        <Field label="Password" name="password" type="password" autoComplete={signUp ? "new-password" : "current-password"} minLength={signUp ? 10 : undefined} required {...(signUp ? { hint: "At least 10 characters" } : {})} />
+        <Field label="Password" name="password" type="password" autoComplete={signUp ? "new-password" : "current-password"} minLength={signUp ? 10 : undefined} required {...(signUp ? { hint: length >= 10 ? <span className="font-semibold text-good">Long enough</span> : length ? `${10 - length} more ${length === 9 ? "character" : "characters"}` : "At least 10 characters", onChange: (event) => setLength(event.target.value.length) } : {})} />
         {signUp && <Field label="Year of birth" name="year" type="number" inputMode="numeric" min={1900} max={new Date().getFullYear()} required hint="Accounts are for adults. We do not store the year" />}
         {signUp && turnstile && <PersonCheck key={tries} siteKey={turnstile} action="signup" onAnswer={setPerson} />}
         <Problem>{error?.message}</Problem>
         <button className="btn btn-primary btn-large w-full" disabled={busy}>{signUp ? "Create account" : "Sign in"}</button>
       </form>
-      <div className="mt-6 flex flex-wrap justify-between gap-3 text-soft">
-        <button type="button" className="underline underline-offset-4 hover:text-text" onClick={() => setStep(signUp ? "in" : "up")}>
-          {signUp ? "I already have an account" : "Create an account"}
-        </button>
-        {!signUp && <button type="button" className="underline underline-offset-4 hover:text-text" onClick={() => setStep("forgot")}>Forgot password</button>}
-      </div>
+      {!signUp && <button type="button" className="mt-6 text-soft underline underline-offset-4 hover:text-text" onClick={() => setStep("forgot")}>Forgot password</button>}
       {signUp && <p className="mt-6 text-sm text-muted">You can play every game without an account. <Link className="underline" to={privacyUrl}>What we store</Link></p>}
     </Narrow>
   );

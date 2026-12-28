@@ -1,7 +1,7 @@
 import { Check, CircleAlert, TriangleAlert } from "lucide-react";
 import type { Finding } from "@/lib/types";
 
-const LOOK = { error: [CircleAlert, "Problem", "text-bad"], warning: [TriangleAlert, "Note", "text-[#a85800]"], pass: [Check, "Passed", "text-good"] } as const;
+const LOOK = { error: [CircleAlert, "Problem", "text-bad"], warning: [TriangleAlert, "Note", "text-sun"], pass: [Check, "Passed", "text-good"] } as const;
 
 function List({ items }: { items: Finding[] }) {
   return (
