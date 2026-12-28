@@ -32,7 +32,7 @@ pnpm --filter @hiii/api exec wrangler d1 execute hiii --local --persist-to ../..
   --command "update user set role = 'admin' where email = 'you@example.com'"
 ```
 
-Start again, turn on two-step sign-in on the Studio's account page, and open Review.
+Start again, turn on two-step sign-in on the Studio's account page, and open `/admin`. From there, the Team page gives other people their role.
 
 ## Check it
 

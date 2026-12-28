@@ -11,6 +11,10 @@ const id = () => text("id").primaryKey().$defaultFn(() => crypto.randomUUID());
 
 // ---- Accounts. Column set required by Better Auth, plus `role` and `adult`.
 
+/** From nothing to everything. A viewer sees the numbers and the games, a reviewer also decides about games, an admin also runs the team. */
+export const ROLES = ["player", "viewer", "reviewer", "admin"] as const;
+export type Role = (typeof ROLES)[number];
+
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -20,7 +24,7 @@ export const user = sqliteTable("user", {
   createdAt: createdAt(),
   updatedAt: time("updated_at").notNull().default(now),
   twoFactorEnabled: boolean("two_factor_enabled").default(false),
-  role: text("role", { enum: ["player", "admin"] }).notNull().default("player"),
+  role: text("role", { enum: ROLES }).notNull().default("player"),
   adult: boolean("adult").notNull(),
 });
 
@@ -288,6 +292,27 @@ export const takedowns = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("takedowns_decided_at_created_at").on(t.decidedAt, t.createdAt), index("takedowns_game_id").on(t.gameId)],
+);
+
+/** People who were added to the team before they had an account. The row goes away when they sign up. */
+export const invites = sqliteTable("invites", {
+  email: text("email").primaryKey(),
+  role: text("role", { enum: ROLES }).notNull(),
+  createdAt: createdAt(),
+});
+
+/** Only sums, nothing about a single visitor. A browser counts as one visitor per day. */
+export const visitDays = sqliteTable(
+  "visit_days",
+  {
+    day: text("day").notNull(),
+    /** Two letters, or empty when Cloudflare does not know. */
+    country: text("country").notNull(),
+    visits: integer("visits").notNull(),
+    visitors: integer("visitors").notNull(),
+    mobile: integer("mobile").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.country] })],
 );
 
 export const auditLogs = sqliteTable("audit_logs", {

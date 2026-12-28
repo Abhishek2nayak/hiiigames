@@ -20,7 +20,7 @@ const FOLDERS: Record<Part, string> = { api: "apps/api", play: "apps/game-edge",
 /** Shown to anyone who looks at the pages anyway. */
 const PUBLIC = ["SITE_ORIGIN", "STUDIO_ORIGIN", "GAMES_ORIGIN_TEMPLATE", "GOOGLE_CLIENT_ID", "TURNSTILE_SITE_KEY"];
 const USES: Record<Part, string[]> = {
-  api: [...PUBLIC, "AUTH_SECRET", "INTERNAL_KEY", "PROCESSOR_KEY", "RESEND_API_KEY", "EMAIL_FROM", "GMAIL_USER", "GMAIL_APP_PASSWORD", "GOOGLE_CLIENT_SECRET", "TURNSTILE_SECRET", "ALERT_EMAIL", "CONTACT_EMAIL", "STUDIO_EMAILS", "QUARANTINE_URL", "R2_KEY_ID", "R2_SECRET", "LOCAL", "MAILBOX_URL"],
+  api: [...PUBLIC, "AUTH_SECRET", "INTERNAL_KEY", "PROCESSOR_KEY", "RESEND_API_KEY", "EMAIL_FROM", "GMAIL_USER", "GMAIL_APP_PASSWORD", "GOOGLE_CLIENT_SECRET", "TURNSTILE_SECRET", "ALERT_EMAIL", "CONTACT_EMAIL", "STUDIO_EMAILS", "OWNER_EMAIL", "QUARANTINE_URL", "R2_KEY_ID", "R2_SECRET", "LOCAL", "MAILBOX_URL"],
   play: ["SITE_ORIGINS", "ID_SUFFIX"],
   web: [...PUBLIC, "CONTACT_EMAIL", "INTERNAL_KEY"],
   studio: [...PUBLIC, "INTERNAL_KEY", "QUARANTINE_URL", "ADMIN_ENABLED"],
@@ -65,6 +65,7 @@ export function problems(settings: Settings) {
   for (const group of [["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET"], ["QUARANTINE_URL", "R2_KEY_ID", "R2_SECRET"]]) {
     if (group.some(has) && !group.every(has)) list.push(`${group.filter((name) => !has(name)).join(" and ")} missing. Set all of ${group.join(", ")}, or none`);
   }
+  if (!has("OWNER_EMAIL")) list.push("OWNER_EMAIL is empty. It is the account that is always an admin and gives the others their roles");
   // There, a game and the Studio count as the same site for a browser. Strangers may not upload until games have a domain of their own.
   if (settings.STUDIO_ORIGIN?.endsWith(".workers.dev") && !has("STUDIO_EMAILS")) list.push("STUDIO_EMAILS is empty. On workers.dev only your own team may open a studio");
   return list;

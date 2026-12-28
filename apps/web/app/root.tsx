@@ -2,8 +2,8 @@ import { EarlyPresses } from "@hiii/ui/early";
 import { fontLinks } from "@hiii/ui/fonts";
 import { ToyDefs } from "@hiii/ui/toys";
 import { Wordmark } from "@hiii/ui/trio";
-import { type ReactNode, useRef } from "react";
-import { isRouteErrorResponse, Link, Links, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { type ReactNode, useEffect, useRef } from "react";
+import { isRouteErrorResponse, Link, Links, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
 import { Dock, Header } from "@/components/header";
 import { LoadError } from "@/components/load-error";
 import { NotFound } from "@/components/not-found";
@@ -12,6 +12,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { CONTACT, GOOGLE, SITE, STUDIO, TURNSTILE } from "@/lib/env.server";
 import { pictures } from "@/lib/pictures.server";
 import { useSite } from "@/lib/site";
+import { noticeVisit } from "@/lib/visit";
 import { GUEST_MODE } from "@/lib/features";
 import type { Route } from "./+types/root";
 import "./globals.css";
@@ -22,6 +23,8 @@ export const loader = () => ({ site: SITE, studio: STUDIO, contact: CONTACT, goo
 /** Around every page, also when one is missing or breaks. */
 export function Layout({ children }: { children: ReactNode }) {
   const { studio, contact, turnstile } = useSite();
+  const { pathname } = useLocation();
+  useEffect(noticeVisit, [pathname]);
   const drawer = useRef<HTMLDialogElement>(null);
   return (
     <html lang="en">

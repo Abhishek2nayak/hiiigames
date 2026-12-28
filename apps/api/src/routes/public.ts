@@ -3,7 +3,7 @@ import type { Hono } from "hono";
 import { z } from "zod";
 import { type Context, HttpError, body, currentUser, later, limited, notFound, notify, parse, visitor } from "../context.ts";
 import { written } from "../db/index.ts";
-import { CATEGORIES, games, plays, reports, studios, takedowns, versions } from "../db/schema.ts";
+import { CATEGORIES, games, plays, reports, studios, takedowns, versions, visitDays } from "../db/schema.ts";
 import { countUp } from "../limits.ts";
 
 /** Written out, not passed as a value: SQLite only uses the indexes for live games when it can read the condition. */
@@ -114,6 +114,21 @@ export function publicRoutes(app: Hono, ctx: Context) {
     return c.body(null, 204);
   });
 
+  // ---- Visits. The pages come from a cache, so nothing on our side sees them. The browser says when it starts a visit.
+
+  app.post("/visits", async (c) => {
+    await limited(env.LIMIT_PLAYS, visitor(c));
+    const { firstToday, mobile } = await body(c, z.object({ firstToday: z.boolean(), mobile: z.boolean() }));
+    if (/bot|crawl|spider|preview/i.test(c.req.header("user-agent") ?? "")) return c.body(null, 204);
+    const country = /^[A-Z]{2}$/.exec(String((c.req.raw.cf as { country?: string } | undefined)?.country ?? c.req.header("cf-ipcountry")))?.[0] ?? "";
+    const add = { visits: 1, visitors: firstToday ? 1 : 0, mobile: mobile ? 1 : 0 };
+    await db.insert(visitDays).values({ day: new Date().toISOString().slice(0, 10), country, ...add }).onConflictDoUpdate({
+      target: [visitDays.day, visitDays.country],
+      set: { visits: sql`${visitDays.visits} + 1`, visitors: sql`${visitDays.visitors} + ${add.visitors}`, mobile: sql`${visitDays.mobile} + ${add.mobile}` },
+    });
+    return c.body(null, 204);
+  });
+
   app.post("/games/:id/report", async (c) => {
     const id = parse(z.uuid(), c.req.param("id"));
     const report = await body(c, z.object({ reason: z.enum(reports.reason.enumValues), details: z.string().trim().max(1000).default("") }));
@@ -142,7 +157,7 @@ export function publicRoutes(app: Hono, ctx: Context) {
       text: [`Your claim about ${title} arrived. A person on our team will look at it and write to you with the result.`, "Answer this email if you want to add something."],
       note: "If you did not send a claim, ignore this email.",
     }).catch((error) => ctx.alert("The receipt for a copyright claim", error)));
-    later(c, notify(ctx, { role: "admin" }, {
+    later(c, notify(ctx, "reviewers", {
       subject: `Copyright claim: ${title}`,
       text: [`${claim.name} says this game uses their work without permission.`, claim.work],
       button: { label: "Open the review page", url: `${ctx.config.studioOrigin}/review` },

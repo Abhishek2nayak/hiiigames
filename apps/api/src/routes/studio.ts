@@ -64,7 +64,7 @@ export function studioRoutes(app: Hono, ctx: Context) {
   app.post("/studio", async (c) => {
     const user = await requireUser(ctx, c);
     const { name } = await body(c, z.object({ name: z.string().trim().min(2).max(40), agree: z.literal(true, { error: "Accept the developer agreement to continue" }) }));
-    if (config.studioEmails.length && !config.studioEmails.includes(user.email.toLowerCase())) throw new HttpError(403, "not_open", "Studios are not open to everyone yet. Write to us if you want to be one of the first");
+    if (config.studioEmails.length && user.role === "player" && !config.studioEmails.includes(user.email.toLowerCase())) throw new HttpError(403, "not_open", "Studios are not open to everyone yet. Write to us if you want to be one of the first");
     const slug = slugify(name);
     if (slug.length < 2) throw new HttpError(400, "invalid", "Use at least two letters or numbers from a to z in the name");
     try {
@@ -187,7 +187,7 @@ export function studioRoutes(app: Hono, ctx: Context) {
         throw new HttpError(413, "too_large", "The ZIP is larger than 20 MB");
       }
       // The program that checks ZIPs runs on our own computer, so somebody may have to start it.
-      if (await enqueue(ctx, id)) later(c, countUp(db, "uploads-waiting", "", 1, 6 * 3600).then((first) => first ? notify(ctx, { role: "admin" }, {
+      if (await enqueue(ctx, id)) later(c, countUp(db, "uploads-waiting", "", 1, 6 * 3600).then((first) => first ? notify(ctx, "reviewers", {
         subject: "An upload is waiting to be checked", text: [`${studio.name} uploaded a version of ${game.draft.title}. Start the processor if it is not running.`],
       }) : undefined));
     }
@@ -215,7 +215,7 @@ export function studioRoutes(app: Hono, ctx: Context) {
       text: ["Your game is in the review line. A person will play it, and you get an email with the result either way.", "You can keep the page open or close it. Nothing else is needed from you."],
       button: { label: "See the status", url: `${config.studioOrigin}/games/${game.id}` },
     }));
-    later(c, notify(ctx, { role: "admin" }, {
+    later(c, notify(ctx, "reviewers", {
       subject: `Waiting for review: ${game.draft.title}`,
       text: [`${studio.name} sent a version for review.`],
       button: { label: "Open the review page", url: `${config.studioOrigin}/review` },

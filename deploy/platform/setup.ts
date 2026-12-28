@@ -30,8 +30,11 @@ AUTH_SECRET=${secret()}
 INTERNAL_KEY=${secret()}
 PROCESSOR_KEY=${secret()}
 
-# Who may open a studio, separated by commas. While everything is on workers.dev, only add people of the team.
+# The team, separated by commas. They may open a studio, and become reviewers when they sign up.
+# While everything is on workers.dev, a studio is only for these people
 STUDIO_EMAILS=
+# This account is always an admin. It gives the others their roles, on the Team page of the Studio
+OWNER_EMAIL=
 
 # Email: a Gmail account with an app password. Or, once there is a domain, RESEND_API_KEY and EMAIL_FROM.
 GMAIL_USER=

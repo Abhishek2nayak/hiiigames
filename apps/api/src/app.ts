@@ -9,6 +9,7 @@ import { jobRoutes } from "./routes/jobs.ts";
 import { playerRoutes } from "./routes/player.ts";
 import { publicRoutes } from "./routes/public.ts";
 import { studioRoutes } from "./routes/studio.ts";
+import { teamRoutes } from "./routes/team.ts";
 
 export function createApp(ctx: Context) {
   const { config, env, auth } = ctx;
@@ -73,6 +74,7 @@ export function createApp(ctx: Context) {
   playerRoutes(v1, ctx);
   studioRoutes(v1, ctx);
   adminRoutes(v1, ctx);
+  teamRoutes(v1, ctx);
   jobRoutes(v1, ctx);
   app.route("/api/v1", v1);
   return app;

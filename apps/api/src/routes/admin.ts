@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { folderKey } from "@hiii/game-edge/files";
 import type { Hono } from "hono";
 import { z } from "zod";
-import { type Context, HttpError, audit, body, later, notFound, notify, parse, requireAdmin } from "../context.ts";
+import { type Context, HttpError, audit, body, later, notFound, notify, parse, requireTeam } from "../context.ts";
 import { written } from "../db/index.ts";
 import { auditLogs, games, jobs, reports, reviews, studios, takedowns, user as users, versions } from "../db/schema.ts";
 import type { Email } from "../email.ts";
@@ -24,8 +24,8 @@ export function adminRoutes(app: Hono, ctx: Context) {
   };
 
   app.get("/admin/overview", async (c) => {
-    await requireAdmin(ctx, c);
-    const [queue, open, list, log, claims, uploads] = await Promise.all([
+    await requireTeam(ctx, c, "reviewer");
+    const [queue, open, log, claims, uploads] = await Promise.all([
       db.select({
         id: versions.id, number: versions.number, notes: versions.notes, submittedAt: versions.submittedAt, findings: versions.findings,
         bytes: versions.bytes, fileCount: versions.fileCount, previewId: versions.previewId, details: games.draft, published: games.published, slug: games.slug, studio: studios.name,
@@ -33,9 +33,7 @@ export function adminRoutes(app: Hono, ctx: Context) {
         .where(eq(versions.status, "in_review")).orderBy(asc(versions.submittedAt)).limit(50),
       db.select({ id: reports.id, reason: reports.reason, details: reports.details, createdAt: reports.createdAt, gameId: games.id, slug: games.slug })
         .from(reports).innerJoin(games, eq(games.id, reports.gameId)).where(isNull(reports.resolvedAt)).orderBy(asc(reports.createdAt)).limit(100),
-      db.select({ id: games.id, slug: games.slug, status: games.status, featured: games.featured, plays: games.plays, details: games.draft, studio: studios.name })
-        .from(games).innerJoin(studios, eq(studios.id, games.studioId)).orderBy(desc(games.createdAt)).limit(200),
-      db.select({ id: auditLogs.id, action: auditLogs.action, target: auditLogs.target, createdAt: auditLogs.createdAt, actor: users.name })
+      db.select({ id: auditLogs.id, action: auditLogs.action, details: auditLogs.details, createdAt: auditLogs.createdAt, actor: users.name })
         .from(auditLogs).leftJoin(users, eq(users.id, auditLogs.actorId)).orderBy(desc(auditLogs.createdAt)).limit(50),
       db.select({
         id: takedowns.id, name: takedowns.name, email: takedowns.email, work: takedowns.work, createdAt: takedowns.createdAt, slug: games.slug, status: games.status, studio: studios.name,
@@ -52,13 +50,12 @@ export function adminRoutes(app: Hono, ctx: Context) {
       reports: open,
       claims,
       uploads,
-      games: list.map(({ details, ...g }) => ({ ...g, title: details.title })),
-      log,
+      log: log.map(({ details, ...l }) => ({ ...l, about: [details.game ?? details.person, details.role].filter(Boolean).join(", ") })),
     });
   });
 
   app.post("/admin/versions/:id/decision", async (c) => {
-    const admin = await requireAdmin(ctx, c);
+    const admin = await requireTeam(ctx, c, "reviewer");
     const id = parse(z.uuid(), c.req.param("id"));
     const { decision, note } = await body(c,
       z.object({ decision: z.enum(reviews.decision.enumValues), note: z.string().trim().max(2000).default("") })
@@ -100,7 +97,7 @@ export function adminRoutes(app: Hono, ctx: Context) {
   });
 
   app.post("/admin/games/:id", async (c) => {
-    const admin = await requireAdmin(ctx, c);
+    const admin = await requireTeam(ctx, c, "reviewer");
     const id = parse(z.uuid(), c.req.param("id"));
     const { action } = await body(c, z.object({ action: z.enum(["suspend", "restore", "feature", "unfeature"]) }));
     const game = await db.query.games.findFirst({ where: eq(games.id, id) });
@@ -126,7 +123,7 @@ export function adminRoutes(app: Hono, ctx: Context) {
   });
 
   app.post("/admin/takedowns/:id", async (c) => {
-    const admin = await requireAdmin(ctx, c);
+    const admin = await requireTeam(ctx, c, "reviewer");
     const id = parse(z.uuid(), c.req.param("id"));
     const { decision, note } = await body(c,
       z.object({ decision: z.enum(["accepted", "refused"]), note: z.string().trim().max(2000).default("") })
@@ -158,9 +155,10 @@ export function adminRoutes(app: Hono, ctx: Context) {
   });
 
   app.post("/admin/reports/:id/resolve", async (c) => {
-    const admin = await requireAdmin(ctx, c);
+    const admin = await requireTeam(ctx, c, "reviewer");
     const id = parse(z.uuid(), c.req.param("id"));
-    await db.batch([db.update(reports).set({ resolvedAt: new Date() }).where(eq(reports.id, id)), audit(db, admin.id, "report.resolve", id)]);
+    await db.batch([db.update(reports).set({ resolvedAt: new Date() }).where(eq(reports.id, id)), written(db, sql`insert into audit_logs (id, actor_id, action, target, details)
+      select ${crypto.randomUUID()}, ${admin.id}, 'report.resolve', r.id, json_object('game', g.slug) from reports r join games g on g.id = r.game_id where r.id = ${id}`)]);
     return c.json({ ok: true });
   });
 }

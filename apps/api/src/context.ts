@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Context as Request } from "hono";
 import type { z } from "zod";
 import { type Alert, createAlerts } from "./alerts.ts";
 import { type Auth, createAuth } from "./auth.ts";
 import { type Config, type Env, readConfig } from "./config.ts";
 import { type Db, openDatabase } from "./db/index.ts";
-import { auditLogs, user } from "./db/schema.ts";
+import { ROLES, type Role, auditLogs, user } from "./db/schema.ts";
 import { type Email, type SendEmail, createEmail } from "./email.ts";
 import { countUp } from "./limits.ts";
 import { type Storage, createStorage } from "./storage.ts";
@@ -104,18 +104,19 @@ export async function requireUser(ctx: Context, c: Request) {
   if (!user) throw new HttpError(401, "signed_out", "Sign in first");
   return user;
 }
-export async function requireAdmin(ctx: Context, c: Request) {
+/** Someone of the team whose role is at least this one. */
+export async function requireTeam(ctx: Context, c: Request, role: Exclude<Role, "player">) {
   const user = await requireUser(ctx, c);
   // Looks the same as a missing page to everyone else.
-  if (user.role !== "admin") throw notFound("Page");
+  if (ROLES.indexOf(user.role as Role) < ROLES.indexOf(role)) throw notFound("Page");
   if (!user.twoFactorEnabled) throw new HttpError(403, "two_factor_required", "Turn on two-step sign-in first");
   return user;
 }
 
 /** Tells people about something that already happened, so a mail problem never undoes it. */
-export async function notify({ db, sendEmail }: Pick<Context, "db" | "sendEmail">, who: { id: string } | { role: "admin" }, email: Email) {
+export async function notify({ db, sendEmail }: Pick<Context, "db" | "sendEmail">, who: { id: string } | "reviewers", email: Email) {
   try {
-    const people = await db.select({ email: user.email }).from(user).where("id" in who ? eq(user.id, who.id) : eq(user.role, who.role)).limit(20);
+    const people = await db.select({ email: user.email }).from(user).where(who === "reviewers" ? inArray(user.role, ["reviewer", "admin"]) : eq(user.id, who.id)).limit(20);
     // One after the other. A Worker may only have a few connections open at a time.
     for (const person of people) await sendEmail(person.email, email);
   } catch (error) {

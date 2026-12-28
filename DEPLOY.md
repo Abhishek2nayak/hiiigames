@@ -29,7 +29,8 @@ Isse D1 database `hiii`, teen R2 buckets (`hiii-quarantine`, `hiii-delivery`, `h
 
 | Setting | Zaroori? | Kya hai |
 |---|---|---|
-| `STUDIO_EMAILS` | Haan, jab tak domain nahi | Team ke emails, comma ke saath. Sirf yahi log studio bana sakte hain |
+| `STUDIO_EMAILS` | Haan, jab tak domain nahi | Team ke emails, comma ke saath. Sirf yahi log studio bana sakte hain, aur account banate hi **reviewer** ban jaate hain |
+| `OWNER_EMAIL` | Haan | Aapka account. Hamesha admin rehta hai aur Team page se baaki sabko role deta hai |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Haan | Isi Gmail se sign-in code jaate hain. Iske liye naya Gmail banao. Password [yahan](https://myaccount.google.com/apppasswords) banta hai, 2-Step Verification ke baad |
 | `ALERT_EMAIL` | Achha hai | Kuch toote ya upload wait kare to yahan mail aati hai |
 | `CONTACT_EMAIL` | Achha hai | Site par **sabko dikhta hai**. Apna personal email mat daalo |
@@ -56,15 +57,18 @@ pnpm deploy:platform
 pnpm processor own-games          # hamare 8 games
 ```
 
-## 4. Pehla admin
+## 4. Admin panel
 
-Studio mein sign in karo. Phir:
+1. Studio mein `OWNER_EMAIL` wale email se account banao. Woh apne aap admin hai.
+2. Account page par two-step sign-in on karo.
+3. `<studio ka address>/admin` kholo.
 
-```sh
-pnpm --filter @hiii/api exec wrangler d1 execute hiii --remote --command "update user set role = 'admin' where email = 'tumhara@email.example'"
-```
-
-Account page par two-step sign-in on karo. Review page ab khulega.
+| Page | Kya hai | Kaun dekhta hai |
+|---|---|---|
+| `/admin` | Visitors, visits, plays, naye accounts, desh | Viewer, reviewer, admin |
+| `/admin/games` | Har game aur woh kis stage par hai | Viewer, reviewer, admin |
+| `/review` | Game approve ya reject, reports, copyright claims | Reviewer, admin |
+| `/admin/team` | Log jodna, role badalna | Admin |
 
 ## 5. Uploads check karna
 

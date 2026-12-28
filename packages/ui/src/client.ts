@@ -28,7 +28,8 @@ export async function api<T = unknown>(path: string, options: { method?: string;
   throw new ApiError(response.status, error?.code ?? "unknown", error?.message ?? "Something went wrong. Try again");
 }
 
-export type User = { id: string; name: string; email: string; role: "player" | "admin"; twoFactorEnabled: boolean };
+export type Role = "player" | "viewer" | "reviewer" | "admin";
+export type User = { id: string; name: string; email: string; role: Role; twoFactorEnabled: boolean };
 
 export const getUser = async () => (await api<{ user: User } | null>("/auth/get-session"))?.user ?? null;
 

@@ -4,7 +4,7 @@ import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { captcha } from "better-auth/plugins/captcha";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
@@ -28,6 +28,13 @@ function secondStep() {
 const SEND_CODE = "/email-otp/send-verification-otp";
 /** Better Auth says "sent" no matter what. So a problem is kept with its request, and told to the visitor afterwards. */
 const notSent = new WeakSet<Request>();
+
+/** Looks for a role that was given to this address before there was an account. */
+async function givenRole(db: Db, config: Config, email: string): Promise<schema.Role> {
+  if (email === config.ownerEmail) return "admin";
+  const [invite] = await db.delete(schema.invites).where(eq(schema.invites.email, email)).returning();
+  return invite?.role ?? (config.studioEmails.includes(email) ? "reviewer" : "player");
+}
 
 /** `origin` is the site the visitor is on. Google has to send them back to that same one, where their cookies are. */
 export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin = config.siteOrigin) {
@@ -73,12 +80,16 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
           async before(user) {
             // Accounts store personal data, which needs a parent's consent under 18 in India.
             if (user.adult !== true) throw new APIError("BAD_REQUEST", { code: "ADULTS_ONLY", message: "Accounts are for people aged 18 and over." });
+            // Only for an address that belongs to them for sure.
+            return { data: { ...user, role: user.emailVerified ? await givenRole(db, config, user.email.toLowerCase()) : "player" } };
           },
         },
       },
       session: {
         create: {
           async before(session, context) {
+            // Also for an account from before this setting.
+            if (config.ownerEmail) await db.update(schema.user).set({ role: "admin" }).where(and(eq(schema.user.id, session.userId), eq(schema.user.email, config.ownerEmail), eq(schema.user.emailVerified, true), ne(schema.user.role, "admin")));
             // Google does not ask for our second step, so these accounts sign in the other way.
             if (!context?.path?.startsWith("/callback") && context?.path !== "/sign-in/social") return;
             const owner = await db.query.user.findFirst({ where: eq(schema.user.id, session.userId) });

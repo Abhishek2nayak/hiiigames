@@ -49,8 +49,10 @@ export function readConfig(env: { readonly [setting: string]: unknown }) {
     alertEmail: optional("ALERT_EMAIL"),
     /** Where answers to our emails go. Empty means the sender's address. */
     contactEmail: optional("CONTACT_EMAIL"),
-    /** Email addresses that may open a studio, separated by commas. Empty lets everyone in. */
+    /** The team: email addresses that may open a studio and that become reviewers when they sign up, separated by commas. Empty lets everyone open a studio. */
     studioEmails: optional("STUDIO_EMAILS").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean),
+    /** This account is always an admin, so the team can never lock itself out. */
+    ownerEmail: optional("OWNER_EMAIL").toLowerCase(),
     /** With all three, browsers send ZIPs straight to R2. Without them the ZIP passes through this Worker. */
     quarantineUrl: optional("QUARANTINE_URL"),
     r2KeyId: optional("R2_KEY_ID"),

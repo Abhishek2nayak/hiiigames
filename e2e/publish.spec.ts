@@ -86,7 +86,7 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   // Not public yet, and a developer cannot open the review page.
   expect((await developer.request.get(`${SITE}/game/mango-drop`)).status()).toBe(404);
   await developer.goto(`${STUDIO}/review`);
-  await expect(developer.getByText("This page is only for reviewers.")).toBeVisible();
+  await expect(developer.getByText("Your account has no access to this page.")).toBeVisible();
 
   const reviewer = await (await browser.newContext()).newPage();
   await signIn(reviewer, STUDIO, ADMIN);
@@ -141,13 +141,47 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await shot(reviewer, "studio-claims");
   await claim.getByRole("button", { name: "Take the game down" }).click();
   await expect(claim).toHaveCount(0);
+  await reviewer.getByRole("link", { name: "All games" }).click();
   await expect(reviewer.getByText("Suspended")).toBeVisible();
+  await reviewer.getByRole("button", { name: /^Switched off/ }).click();
+  await expect(reviewer.locator("main li")).toHaveCount(1);
+  await reviewer.getByRole("button", { name: /^Being checked/ }).click();
+  await expect(reviewer.getByText("No game is here right now.")).toBeVisible();
+  await reviewer.getByRole("button", { name: /^All \d/ }).click();
+  await shot(reviewer, "team-games");
+
+  // The visits of this test, and somebody new on the team.
+  await reviewer.getByRole("link", { name: "Visitors" }).click();
+  await expect(reviewer.getByText("Visitors per day, last 28 days")).toBeVisible();
+  await expect.poll(async () => { const numbers = await (await reviewer.request.get(`${STUDIO}/api/v1/admin/numbers`)).json(); return numbers.days.at(-1).visitors; }).toBeGreaterThan(0);
+  await reviewer.reload();
+  await expect(reviewer.getByText("Visitors per day, last 28 days")).toBeVisible();
+  await shot(reviewer, "team-visitors");
+  await reviewer.setViewportSize({ width: 390, height: 800 });
+  for (const path of ["/admin", "/admin/games", "/admin/team"]) {
+    await reviewer.goto(`${STUDIO}${path}`);
+    await expect(reviewer.locator("main h1")).toBeVisible();
+    await shot(reviewer, `team-phone${path.replaceAll("/", "-")}`);
+    expect(await reviewer.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+  }
+  await reviewer.setViewportSize({ width: 1280, height: 800 });
+  await reviewer.getByLabel("Email").fill("ravi@example.com");
+  await reviewer.getByRole("combobox", { name: "Role", exact: true }).selectOption("viewer");
+  await reviewer.getByRole("button", { name: "Add" }).click();
+  await expect(reviewer.getByText("ravi@example.com")).toBeVisible();
+  await shot(reviewer, "team-people");
+  await developer.setViewportSize({ width: 1280, height: 800 });
+  await developer.goto(`${STUDIO}/admin`);
+  await expect(developer.getByRole("heading", { name: "Visitors", exact: true })).toBeVisible();
+  await expect(developer.getByRole("link", { name: "Review" })).toHaveCount(0);
+
   const page = await player.context().newPage();
   // The games Worker remembers what is live for up to 30 seconds.
   await expect.poll(async () => (await page.goto(`${gameUrl("mango-drop")}/`))?.status(), { timeout: 40_000 }).not.toBe(200);
 });
 
 test("saves follow a signed-in player to another device", async ({ browser }) => {
+  test.setTimeout(60_000);
   const laptop = await (await browser.newContext()).newPage();
   await signUp(laptop, SITE, "saver@example.com");
   const open = async (page: Page) => {

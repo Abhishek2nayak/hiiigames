@@ -1,7 +1,7 @@
 import { folderKey } from "@hiii/game-edge/files";
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import type { Context } from "./context.ts";
-import { type Typical, games, playDays, plays, session, verification, versions } from "./db/schema.ts";
+import { type Typical, games, playDays, plays, session, verification, versions, visitDays } from "./db/schema.ts";
 import { giveUp } from "./jobs.ts";
 import { forgetLimits } from "./limits.ts";
 import { syncRelease } from "./releases.ts";
@@ -75,7 +75,9 @@ async function forgetPlays({ db }: Context, now: Date) {
   const before = (days: number) => new Date(now.getTime() - days * DAY);
   await db.delete(plays).where(and(sql`${plays.userId} is null`, lt(plays.createdAt, before(GUEST_DAYS))));
   await db.delete(plays).where(lt(plays.createdAt, before(PLAYER_DAYS)));
-  await db.delete(playDays).where(lt(playDays.day, before(800).toISOString().slice(0, 10)));
+  const lastDay = before(800).toISOString().slice(0, 10);
+  await db.delete(playDays).where(lt(playDays.day, lastDay));
+  await db.delete(visitDays).where(lt(visitDays.day, lastDay));
 }
 
 /** Uploads that were started and never finished. */

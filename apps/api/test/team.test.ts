@@ -1,0 +1,103 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { games, playDays, plays, studios, user, versions } from "../src/db/schema.ts";
+import { nightly } from "../src/tidy.ts";
+import { type Server, config, startServer } from "./helpers.ts";
+
+let s: Server;
+beforeAll(async () => { s = await startServer({ ownerEmail: "owner@example.com", studioEmails: ["owner@example.com", "asha@example.com", "ben@example.com"] }); });
+afterAll(() => s.stop());
+
+const member = async (email: string) => { const b = await s.signIn(email); await s.enableTwoFactor(b); return b; };
+const role = async (email: string) => (await s.ctx.db.query.user.findFirst({ where: eq(user.email, email) }))?.role;
+const PAGES = ["numbers", "games", "overview", "team"];
+const sees = async (b: Awaited<ReturnType<typeof member>>) => Promise.all(PAGES.map(async (page) => (await b.get(`/v1/admin/${page}`)).status));
+
+test("the owner is an admin, the team are reviewers, and everyone sees only what their role allows", { timeout: 30_000 }, async () => {
+  const owner = await s.signIn("owner@example.com");
+  expect((await owner.get("/v1/admin/numbers")).json.error.code).toBe("two_factor_required");
+  await s.enableTwoFactor(owner);
+  const asha = await member("asha@example.com"), stranger = await member("stranger@example.com");
+  expect(await sees(owner)).toEqual([200, 200, 200, 200]);
+  expect(await sees(asha)).toEqual([200, 200, 200, 404]);
+  expect(await sees(stranger)).toEqual([404, 404, 404, 404]);
+  expect((await s.browser().get("/v1/admin/numbers")).status).toBe(401);
+
+  const list = (await owner.get("/v1/admin/team")).json.people;
+  expect(list).toMatchObject([
+    { email: "owner@example.com", role: "admin", owner: true, joined: true }, { email: "asha@example.com", role: "reviewer", joined: true, twoStep: true }, { email: "ben@example.com", role: "reviewer", joined: false },
+  ]);
+
+  const give = (b: typeof owner, email: string, to: string) => b.post("/v1/admin/team", { email, role: to });
+  expect((await give(asha, "asha@example.com", "admin")).status).toBe(404);
+  expect((await give(owner, "owner@example.com", "viewer")).status).toBe(409);
+  expect((await give(owner, "asha@example.com", "boss")).status).toBe(400);
+
+  // A viewer can look, and nothing else.
+  expect((await give(owner, "Asha@example.com", "viewer")).status).toBe(200);
+  expect(await sees(asha)).toEqual([200, 200, 404, 404]);
+  for (const path of [`versions/${crypto.randomUUID()}/decision`, `games/${crypto.randomUUID()}`, `takedowns/${crypto.randomUUID()}`, `reports/${crypto.randomUUID()}/resolve`]) expect((await asha.post(`/v1/admin/${path}`)).status, path).toBe(404);
+
+  // Another admin can be made, but nobody takes the owner's place, or their own.
+  await give(owner, "asha@example.com", "admin");
+  expect((await give(asha, "owner@example.com", "player")).status).toBe(409);
+  expect((await give(asha, "asha@example.com", "viewer")).status).toBe(409);
+  await give(owner, "asha@example.com", "player");
+  expect(await sees(asha)).toEqual([404, 404, 404, 404]);
+});
+
+test("a role waits for somebody without an account, and removing them before that works too", { timeout: 30_000 }, async () => {
+  const admin = await s.admin("second@example.com");
+  await admin.post("/v1/admin/team", { email: "new@example.com", role: "viewer" });
+  await admin.post("/v1/admin/team", { email: "ben@example.com", role: "player" });
+  await s.settled();
+  expect(s.lastEmail("new@example.com")).toContain("You are on the hiiigames team");
+  expect(s.mails("ben@example.com")).toEqual([]);
+  await s.signIn("new@example.com");
+  await s.signIn("ben@example.com");
+  expect([await role("new@example.com"), await role("ben@example.com")]).toEqual(["viewer", "player"]);
+  expect((await admin.get("/v1/admin/team")).json.people.filter((p: any) => p.email === "new@example.com")).toMatchObject([{ joined: true, role: "viewer" }]);
+  // Team members who are not in the settings may open a studio.
+  expect((await (await s.signIn("new@example.com")).post("/v1/studio", { name: "New Games", agree: true })).status).toBe(201);
+  expect((await (await s.signIn("nobody@example.com")).post("/v1/studio", { name: "Nobody", agree: true })).status).toBe(403);
+});
+
+test("an account from before the setting becomes the owner's at the next sign-in", async () => {
+  await s.ctx.db.update(user).set({ role: "player", twoFactorEnabled: false }).where(eq(user.email, "owner@example.com"));
+  await s.signIn("owner@example.com");
+  expect(await role("owner@example.com")).toBe("admin");
+});
+
+test("visits, plays and the stage of each game reach the team", { timeout: 30_000 }, async () => {
+  const visit = (body: object, headers: Record<string, string> = {}) => s.browser(config.siteOrigin).call("POST", "/v1/visits", body, headers);
+  expect((await visit({ firstToday: true, mobile: true }, { "cf-ipcountry": "IN" })).status).toBe(204);
+  await visit({ firstToday: false, mobile: false }, { "cf-ipcountry": "IN" });
+  await visit({ firstToday: true, mobile: false }, { "cf-ipcountry": "<b>" });
+  await visit({ firstToday: true, mobile: false }, { "user-agent": "Googlebot/2.1" });
+  expect((await visit({ firstToday: "yes" })).status).toBe(400);
+
+  const [owner] = await s.ctx.db.select().from(user).where(eq(user.email, "asha@example.com"));
+  const [studio] = await s.ctx.db.insert(studios).values({ slug: "asha", name: "Asha", ownerId: owner!.id, agreedAt: new Date() }).returning();
+  const [game, empty] = await s.ctx.db.insert(games).values(["mango", "empty"].map((slug) => ({ slug, studioId: studio!.id, draft: { title: slug, cover: null } as any }))).returning();
+  await s.ctx.db.insert(versions).values([1, 2].map((number) => ({ gameId: game!.id, number, status: number === 1 ? "approved" as const : "in_review" as const, previewId: `p${number}` })));
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+  await s.ctx.db.insert(plays).values([0, 0, 1].map((d) => ({ gameId: game!.id, mobile: false, createdAt: ago(d) })));
+  await s.ctx.db.insert(playDays).values({ gameId: game!.id, day: ago(5).toISOString().slice(0, 10), plays: 7, loaded: 7, mobile: 0 });
+
+  const admin = await s.admin("numbers@example.com");
+  const { days, countries, now } = (await admin.get("/v1/admin/numbers")).json;
+  expect(days).toHaveLength(28);
+  expect(days.at(-1)).toMatchObject({ visitors: 2, visits: 3, mobile: 1, plays: 2 });
+  expect(days.at(-1).accounts).toBeGreaterThan(3);
+  expect([days.at(-2).plays, days.at(-6).plays]).toEqual([1, 7]);
+  expect(countries).toEqual([{ country: "IN", visits: 2 }, { country: "", visits: 1 }]);
+  expect(now).toMatchObject({ live: 0, reviews: 1, checks: 0 });
+  // Adding up finished days in the night counts nothing twice.
+  await nightly(s.ctx);
+  expect((await admin.get("/v1/admin/numbers")).json.days.map((d: any) => d.plays)).toEqual(days.map((d: any) => d.plays));
+
+  const list = (await admin.get("/v1/admin/games")).json.games;
+  expect(list).toHaveLength(2);
+  expect(list.find((g: any) => g.id === game!.id)).toMatchObject({ title: "mango", studio: "Asha", version: { number: 2, status: "in_review" }, reports: 0 });
+  expect(list.find((g: any) => g.id === empty!.id).version).toBeNull();
+});

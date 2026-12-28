@@ -2,11 +2,11 @@ import { api } from "@hiii/ui/client";
 import { Problem } from "@hiii/ui/form";
 import { useAction, useApi } from "@hiii/ui/hooks";
 import type { ReactNode } from "react";
-import { number, size, time } from "@/lib/format";
+import { size, time } from "@/lib/format";
 import type { Details, Finding, GameStatus } from "@/lib/types";
 import { Findings } from "./findings";
 import { Preview } from "./preview";
-import { Status } from "./status";
+import { TeamProblem } from "./team-problem";
 import { Thumb } from "./thumb";
 
 type Data = {
@@ -14,15 +14,14 @@ type Data = {
   reports: { id: string; reason: string; details: string; createdAt: string; gameId: string; slug: string }[];
   claims: { id: string; name: string; email: string; work: string; createdAt: string; slug: string; status: GameStatus; studio: string; earlier: number }[];
   uploads: { id: string; slug: string; stage: string; attempts: number; worker: string | null; lastError: string | null; createdAt: string }[];
-  games: { id: string; slug: string; title: string; status: GameStatus; featured: boolean; plays: number; studio: string }[];
-  log: { id: string; action: string; target: string; createdAt: string; actor: string | null }[];
+  log: { id: string; action: string; about: string; createdAt: string; actor: string | null }[];
 };
 const Section = ({ title, children }: { title: string; children: ReactNode }) => <section className="mt-10"><h2 className="mb-4 text-2xl">{title}</h2>{children}</section>;
 
 export function ReviewDesk() {
   const { data, error, reload } = useApi<Data>("/v1/admin/overview");
   const { busy, error: failed, run } = useAction();
-  if (error) return <Problem>{error.status === 404 ? "This page is only for reviewers." : error.message}</Problem>;
+  if (error) return <TeamProblem error={error} />;
   if (!data) return null;
   const post = (path: string, body: unknown = {}) => run(async () => { await api(`/v1/admin/${path}`, { body }); await reload(); });
 
@@ -122,25 +121,8 @@ export function ReviewDesk() {
           ))}
         </ul>
       </Section>
-      <Section title="Games">
-        <ul className="panel divide-y divide-line">
-          {data.games.map((g) => (
-            <li key={g.id} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-2.5 sm:grid-cols-[1fr_9rem_7rem_auto]">
-              <span className="min-w-0 truncate"><span className="font-semibold">{g.title}</span> <span className="text-muted">{g.studio}</span></span>
-              <Status value={g.status} />
-              <span className="tabular-nums sm:text-right">{number(g.plays)} <span className="text-muted">plays</span></span>
-              <span className="flex justify-end gap-2">
-                <button type="button" className="btn btn-small" aria-pressed={g.featured} disabled={busy} onClick={() => post(`games/${g.id}`, { action: g.featured ? "unfeature" : "feature" })}>{g.featured ? "Unfeature" : "Feature"}</button>
-                {g.status === "suspended"
-                  ? <button type="button" className="btn btn-small" disabled={busy} onClick={() => post(`games/${g.id}`, { action: "restore" })}>Restore</button>
-                  : <button type="button" className="btn btn-small text-bad" disabled={busy} onClick={() => confirm(`Suspend ${g.title}? It goes offline at once.`) && post(`games/${g.id}`, { action: "suspend" })}>Suspend</button>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Section>
       <Section title="Recent actions">
-        <ul className="panel space-y-1 text-soft empty:hidden">{data.log.map((l) => <li key={l.id} className="flex flex-wrap gap-x-4"><span className="w-32 text-muted tabular-nums">{time(l.createdAt)}</span><span>{l.actor ?? "Deleted account"}</span><span className="font-mono text-[13px]">{l.action}</span></li>)}</ul>
+        <ul className="panel space-y-1 text-soft empty:hidden">{data.log.map((l) => <li key={l.id} className="flex flex-wrap gap-x-4"><span className="w-32 text-muted tabular-nums">{time(l.createdAt)}</span><span>{l.actor ?? "Deleted account"}</span><span className="font-mono text-[13px]">{l.action}</span><span className="min-w-0 break-words text-text">{l.about}</span></li>)}</ul>
       </Section>
     </>
   );
