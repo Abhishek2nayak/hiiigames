@@ -52,5 +52,8 @@ if (!dry) {
     }
     if (status !== 200) throw new Error(`${url} answers ${status}`);
   }
+  // Games load the SDK from the bucket. Without it, every game with our script tag would break.
+  const sdk = await fetch(`${settings.SITE_ORIGIN}/api/v1/jobs/sdk`, { method: "PUT", headers: { authorization: `Bearer ${settings.PROCESSOR_KEY}` }, body: readFileSync(path.join(root, "packages/sdk/dist/v1.js")) });
+  if (!sdk.ok) throw new Error(`The SDK was not saved: ${sdk.status}`);
   console.log(`\nPlayer site  ${settings.SITE_ORIGIN}\nStudio       ${settings.STUDIO_ORIGIN}\n\nNext, for the games: pnpm processor own-games`);
 }

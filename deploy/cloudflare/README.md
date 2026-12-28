@@ -49,12 +49,11 @@ before. `build.ts` needs the site key, `deploy.ts` needs the others. A secret th
 later left out stays in Cloudflare until `wrangler secret delete` removes it.
 When a message does not arrive, `wrangler tail hiii-games` shows Gmail's answer.
 
-## Deploying from GitHub
+## Deploying
 
-Every push to `main` that passes the tests is published by the `deploy` job in
-`.github/workflows/ci.yml`. It reads the settings above from the repository's Actions
-secrets, plus `CLOUDFLARE_API_TOKEN`, a token from the "Edit Cloudflare Workers"
-template. A deploy from a laptop without the settings hides the forms again.
+GitHub only runs the tests. This site is published from a laptop with the commands
+above, and only when somebody wants to change it. A deploy without the settings hides
+the forms again.
 
 To run the full local application again, use the normal workspace build without
 `VITE_GUEST_MODE=true`. The standalone build replaces `apps/web/build`.
