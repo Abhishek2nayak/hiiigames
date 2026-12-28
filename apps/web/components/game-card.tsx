@@ -1,33 +1,63 @@
+import { Play } from "lucide-react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { categoryName } from "@/lib/categories";
+import { count } from "@/lib/format";
+import { gameTint } from "@/lib/tint";
 import type { Game } from "@/lib/types";
+import { Clip, useClips } from "./clip";
 import { Cover } from "./cover";
 
-export function GameCard({ game, big = false, rank, i = 0 }: { game: Game; big?: boolean; rank?: number; i?: number }) {
+/** A mouse that only passes over a card should not load its clip. */
+const REST_MS = 180;
+
+/** Turns the card towards the mouse. */
+function lean({ pointerType, clientX, clientY, currentTarget }: PointerEvent<HTMLElement>) {
+  if (pointerType !== "mouse") return;
+  const box = currentTarget.getBoundingClientRect();
+  currentTarget.style.setProperty("--ry", `${((clientX - box.left) / box.width - 0.5) * 12}deg`);
+  currentTarget.style.setProperty("--rx", `${(0.5 - (clientY - box.top) / box.height) * 10}deg`);
+}
+
+type Props = { game: Game; first?: boolean; small?: boolean; /** Large type, for cards that get a lot of room. */ lead?: boolean; rank?: number; className?: string };
+export function GameCard({ game, first = false, small = false, lead = false, rank, className = "" }: Props) {
+  const [live, setLive] = useState(false);
+  const clips = useClips();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <div className={`min-w-0 ${i < 6 ? "pop-in" : "rise"} ${big ? "col-span-2 row-span-2" : ""}`} style={{ "--i": i } as React.CSSProperties}>
-      <Link to={`/game/${game.slug}`} prefetch="intent" className="game-card group relative flex h-full flex-col rounded-[24px] bg-card p-1.5">
-        <span className="relative block min-h-0 flex-1 overflow-hidden rounded-[18px]">
-          <Cover game={game} className={`block w-full ${big ? "aspect-[4/3] h-full" : "aspect-[4/3]"}`} />
-          <span className="gleam" />
-        </span>
-        <span className={`flex items-center justify-between gap-2 px-2 ${big ? "py-3" : "py-2"}`}>
+    <Link to={`/game/${game.slug}`} prefetch="intent" style={gameTint(game)} className={`game-card reveal relative block min-w-0 ${lead ? "min-h-64" : "aspect-[4/3]"} ${className}`} onPointerMove={lean}
+      onPointerEnter={() => { if (clips) timer.current = setTimeout(() => setLive(true), REST_MS); }} onPointerLeave={() => { clearTimeout(timer.current); setLive(false); }}>
+      <span className="frame absolute inset-0 block"><span className="frame-in relative block size-full">
+        <Cover game={game} first={first} className="face absolute inset-0 size-full object-[50%_30%]" />
+        {live && <Clip slug={game.slug} />}
+        <span className="card-shade absolute inset-0" />
+        <span className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 text-left text-white ${small ? "px-3.5 pb-3" : "px-4 pb-4 sm:px-6 sm:pb-5"}`}>
           <span className="min-w-0">
-            <span className={`block font-display text-balance ${big ? "truncate text-2xl sm:text-3xl" : "line-clamp-2 text-lg leading-[1.2]"}`}>{game.title}</span>
-            <span className="block truncate text-sm text-muted">{big ? game.tagline : game.rating === null ? categoryName(game.category) : `${game.rating}% liked`}</span>
+            <span className={`poster block pr-1 ${small ? "text-xl" : lead ? "text-4xl sm:text-6xl" : "text-[25px] sm:text-[34px]"}`}>{game.title}</span>
+            <span className={`card-kind mt-1.5 block truncate font-semibold ${small ? "text-[13px]" : "text-sm sm:text-base"}`}>{categoryName(game.category)}{rank !== undefined && game.plays > 0 && `, ${count(game.plays)} ${game.plays === 1 ? "play" : "plays"}`}{game.rating !== null && `, ${game.rating}% liked`}</span>
           </span>
-          {big && <span aria-hidden className="btn btn-primary hidden font-display text-xl font-normal sm:inline-flex">Play</span>}
+          {!small && <span aria-hidden className={`card-play grid shrink-0 place-items-center text-ink max-sm:hidden ${lead ? "size-16" : "size-13"}`}><Play size={lead ? 26 : 20} fill="currentColor" strokeWidth={0} /></span>}
         </span>
-        {rank !== undefined && <span className={`sticker rank absolute font-display leading-none tabular-nums ${big ? "-top-6 -left-2 text-[84px]" : "-top-4 -left-1.5 text-[52px]"}`}>{rank}</span>}
-      </Link>
+      </span></span>
+      {rank !== undefined && <span className={`rank poster absolute top-0 right-5 grid place-items-center text-ink ${lead ? "h-24 w-19 text-6xl" : "h-15 w-12 text-4xl"}`}><span className="sr-only">Place </span>{rank}</span>}
+    </Link>
+  );
+}
+
+export function GameGrid({ games, first = false, lead = false }: { games: Game[]; first?: boolean; lead?: boolean }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+      {games.map((game, i) => <GameCard key={game.id} game={game} first={first && i < 3} lead={lead && i === 0} className={lead && i === 0 ? "col-span-2" : ""} />)}
     </div>
   );
 }
 
-export function GameGrid({ games, lead = false, ranked = false, wide = false }: { games: Game[]; lead?: boolean; ranked?: boolean; wide?: boolean }) {
+/** The most played, with first place four times the size of the rest. */
+export function TopFive({ games }: { games: Game[] }) {
   return (
-    <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 ${wide ? "md:grid-cols-4" : "lg:grid-cols-5"} ${ranked ? "gap-y-6 sm:gap-y-7" : ""}`}>
-      {games.map((game, i) => <GameCard key={game.id} game={game} i={i} big={lead && i === 0} {...(ranked ? { rank: i + 1 } : {})} />)}
+    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+      {games.map((game, i) => <GameCard key={game.id} game={game} rank={i + 1} lead={i === 0} className={i === 0 ? "col-span-2 row-span-2" : ""} />)}
     </div>
   );
 }

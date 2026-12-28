@@ -147,7 +147,7 @@ export function studioRoutes(app: Hono, ctx: Context) {
 
   app.post("/studio/games/:id/versions", async (c) => {
     const { studio, game } = await requireGame(c);
-    const { notes, bytes } = await body(c, z.object({ notes: z.string().trim().max(500).default(""), bytes: z.number().int().min(1).max(LIMITS.zipBytes, "The ZIP is larger than 95 MB") }));
+    const { notes, bytes } = await body(c, z.object({ notes: z.string().trim().max(500).default(""), bytes: z.number().int().min(1).max(LIMITS.zipBytes, "The ZIP is larger than 20 MB") }));
     const [used] = await db.select({
       today: sql<number>`count(case when ${versions.createdAt} > ${Date.now() - 86_400_000} then 1 end)`,
       waiting: sql<number>`count(case when ${versions.status} in ('waiting_for_checks', 'checking') then 1 end)`,
@@ -184,7 +184,7 @@ export function studioRoutes(app: Hono, ctx: Context) {
       if (!zip) throw new HttpError(409, "not_uploaded", "The ZIP has not arrived. Upload it again");
       if (zip.size > LIMITS.zipBytes) {
         await env.QUARANTINE.delete(zipKey(id));
-        throw new HttpError(413, "too_large", "The ZIP is larger than 95 MB");
+        throw new HttpError(413, "too_large", "The ZIP is larger than 20 MB");
       }
       // The program that checks ZIPs runs on our own computer, so somebody may have to start it.
       if (await enqueue(ctx, id)) later(c, countUp(db, "uploads-waiting", "", 1, 6 * 3600).then((first) => first ? notify(ctx, { role: "admin" }, {

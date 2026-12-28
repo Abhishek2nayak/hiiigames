@@ -78,7 +78,7 @@ async function download(api: Api, job: Job, target: string, signal: AbortSignal)
   const meter = new Transform({
     transform(chunk: Buffer, _encoding, done) {
       size += chunk.length;
-      done(size > LIMITS.zipBytes ? new UploadError("The ZIP is larger than 95 MB.") : null, chunk);
+      done(size > LIMITS.zipBytes ? new UploadError("The ZIP is larger than 20 MB.") : null, chunk);
     },
   });
   await pipeline(Readable.fromWeb(response.body as unknown as ReadableStream), meter, createWriteStream(target), { signal });

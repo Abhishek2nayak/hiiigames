@@ -101,7 +101,7 @@ test("the queue is only open to the processor", async () => {
 
 test("uploads have limits", async () => {
   const ask = (bytes: number) => dev.post(`/v1/studio/games/${game}/versions`, { bytes });
-  expect((await ask(96 * 1024 ** 2)).json.error.message).toContain("95 MB");
+  expect((await ask(21 * 1024 ** 2)).json.error.message).toContain("20 MB");
   // Announced and sent have to be the same size.
   const { upload, id } = (await ask(10)).json;
   const address = new URL(upload.url).pathname.replace("/api", "");

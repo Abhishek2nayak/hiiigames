@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 const origin = process.argv[2] ?? "http://127.0.0.1:8799";
 const checks: [string, number, string][] = [
-  ["/", 200, "Tap a game"],
+  ["/", 200, "Pick. Click. Play."],
   ["/search?q=tea", 200, "Tea Stop"],
   ["/game/lane-rush", 200, "Lane Rush"],
   ["/privacy", 200, "This launch has no accounts"],

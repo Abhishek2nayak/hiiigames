@@ -28,7 +28,7 @@ export function ReviewDesk() {
 
   return (
     <>
-      <h1 className="text-4xl sm:text-5xl">Review</h1>
+      <h1 className="poster studio-title">Review</h1>
       <div className="mt-4 empty:hidden"><Problem>{failed?.message}</Problem></div>
       <Section title={`Waiting for review: ${data.queue.length}`}>
         {!data.queue.length && <p className="text-soft">Nothing is waiting.</p>}

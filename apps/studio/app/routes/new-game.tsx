@@ -3,6 +3,7 @@ import { Field, Problem } from "@hiii/ui/form";
 import { useAction } from "@hiii/ui/hooks";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { Journey } from "@/components/journey";
 import { DropZone, uploadVersion } from "@/components/upload";
 
 /** "my-cool_game v2.zip" becomes "My cool game v2". */
@@ -21,8 +22,9 @@ export default function NewGamePage() {
   return (
     <div className="mx-auto max-w-2xl">
       <title>New game | hiiigames Studio</title>
-      <h1 className="text-4xl sm:text-5xl">New game</h1>
-      <p className="mt-2 text-lg text-soft">A name and a ZIP are enough to start. Only you can see it until a person has reviewed it.</p>
+      <Journey at={2} />
+      <h1 className="poster studio-title">New game</h1>
+      <p className="mt-4 text-lg text-soft">A name and a ZIP are enough to start. Only you can see it until a person has reviewed it.</p>
       <form className="panel pop-in mt-6 space-y-5 sm:p-8" onSubmit={(event) => {
         event.preventDefault();
         void run(async () => {

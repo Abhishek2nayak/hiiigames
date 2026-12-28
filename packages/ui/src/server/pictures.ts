@@ -1,13 +1,13 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-/** Finished pictures of a site by name. Where one is missing, a drawing stands in. */
+/** Finished pictures and gameplay clips of a site by name. Where one is missing, a drawing stands in. */
 export function findPictures(site: string) {
   const folder = path.join(site, "public/assets");
   const found: Record<string, string> = {};
   if (!existsSync(folder)) return found;
   for (const file of readdirSync(folder, { recursive: true, encoding: "utf8" })) {
-    const match = /^(.+)\.(webp|png|jpe?g|avif)$/i.exec(file.replaceAll("\\", "/"));
+    const match = /^(.+)\.(webp|png|jpe?g|avif|webm)$/i.exec(file.replaceAll("\\", "/"));
     // The version in the address lets browsers keep a picture until it really changes.
     if (match) found[match[1]!] = `/assets/${match[0]}?v=${Math.round(statSync(path.join(folder, file)).mtimeMs / 1000).toString(36)}`;
   }

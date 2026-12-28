@@ -35,12 +35,12 @@ export function GameStats({ gameId }: { gameId: string }) {
             <div className="absolute inset-0 flex">
               {days.map((d, i) => (
                 <div key={d.date} className="flex h-full flex-1 items-end px-px sm:px-0.5" onPointerEnter={() => setActive(i)} onPointerDown={() => setActive(i)}>
-                  <span className={`mx-auto w-full max-w-6 rounded-t transition-colors ${active === null || active === i ? "bg-royal" : "bg-royal/35"}`} style={{ height: `${(d.plays / top) * 100}%` }} />
+                  <span className={`mx-auto w-full max-w-6 rounded-t transition-colors ${active === null || active === i ? "bg-sun" : "bg-sun/35"}`} style={{ height: `${(d.plays / top) * 100}%` }} />
                 </div>
               ))}
             </div>
             {active !== null && (
-              <div className="pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-xl bg-ink px-3 py-1.5 text-white whitespace-nowrap" style={active < 14 ? { left: `${(active / 28) * 100}%` } : { right: `${((27 - active) / 28) * 100}%` }}>
+              <div className="pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-xl bg-white px-3 py-1.5 text-ink whitespace-nowrap" style={active < 14 ? { left: `${(active / 28) * 100}%` } : { right: `${((27 - active) / 28) * 100}%` }}>
                 <span className="font-medium tabular-nums">{number(days[active]!.plays)}</span> <span>on {day(days[active]!.date)}</span>
               </div>
             )}

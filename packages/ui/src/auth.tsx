@@ -121,6 +121,7 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
           <Problem>{error?.message}</Problem>
           <button className="btn btn-primary btn-large w-full" disabled={busy}>{signUp ? "Create account" : "Sign in"}</button>
         </form>
+        {/@(gmail|googlemail)\.com$/i.test(email) && <a href="https://mail.google.com" target="_blank" rel="noreferrer" className="btn mt-3 w-full">Open Gmail</a>}
         <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => { setNotice(null); setStep(signUp ? "up" : "in"); }}>Send a new code, or change the email</button>
       </Narrow>
     );
@@ -129,7 +130,10 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
   const creating = step === "up";
   return (
     <Narrow title={creating ? "Create your account" : "Sign in"}>
-      {notice && <p role="alert" className="mb-5 rounded-control bg-[#ffe48a] px-4 py-3 font-medium">{notice}</p>}
+      <div role="tablist" aria-label="Sign in or join" className="mb-6 grid grid-cols-2 gap-1 rounded-[15px] bg-black/35 p-1">
+        {([["in", "Sign in"], ["up", "Create account"]] as const).map(([to, label]) => <button key={to} type="button" role="tab" aria-selected={step === to} onClick={() => { setNotice(null); setStep(to); }} className={`h-11 rounded-xl font-bold transition-colors ${step === to ? "bg-white text-ink" : "text-soft hover:text-white"}`}>{label}</button>)}
+      </div>
+      {notice && <p role="alert" className="mb-5 rounded-control bg-[#ffe48a] px-4 py-3 font-medium text-ink">{notice}</p>}
       {google && (
         <>
           <GoogleButton busy={busy} onClick={() => { setNotice(null); if (creating) setStep("age"); else void withGoogle(false); }} />
@@ -159,9 +163,6 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
         <Problem>{error?.message}</Problem>
         <button className="btn btn-primary btn-large w-full" disabled={busy}>Email me a code</button>
       </form>
-      <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => { setNotice(null); setStep(creating ? "in" : "up"); }}>
-        {creating ? "I already have an account" : "Create an account"}
-      </button>
       {creating && <p className="mt-6 text-sm text-muted">You can play every game without an account. <Link className="underline" to={privacyUrl}>What we store</Link></p>}
     </Narrow>
   );

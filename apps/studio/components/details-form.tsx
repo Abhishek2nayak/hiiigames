@@ -41,7 +41,7 @@ export function DetailsForm({ initial, action, onSave, locked = false }: { initi
           </div>
           {controls.length < 8 && <button type="button" className="mt-2 btn btn-small" onClick={() => setControls([...controls, { id: crypto.randomUUID(), input: "", action: "" }])}><Plus size={16} strokeWidth={2.25} aria-hidden />Add a control</button>}
         </div>
-        <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" name="mobile" defaultChecked={initial.mobile} className="size-6 accent-royal" />Works on phones with touch</label>
+        <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" name="mobile" defaultChecked={initial.mobile} className="size-6 accent-sun" />Works on phones with touch</label>
         <Problem>{error?.message}</Problem>
         <div className="flex items-center gap-4"><button className="btn btn-primary" disabled={busy}>{action}</button>{saved && <span role="status" className="pop-in font-semibold text-good">Saved</span>}</div>
       </fieldset>

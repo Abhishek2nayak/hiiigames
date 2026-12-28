@@ -61,15 +61,15 @@ export default function GamePage({ params: { id } }: Route.ComponentProps) {
     <>
       <title>{`${game.draft.title} | hiiigames Studio`}</title>
       <div className="flex flex-wrap items-center gap-4">
-        <Thumb cover={game.draft.cover} title={game.draft.title} className="w-24" />
-        <div className="min-w-44 flex-1"><h1 className="mb-1.5 line-clamp-2 text-3xl leading-tight break-words sm:text-4xl">{game.draft.title}</h1><Status value={game.status} /></div>
+        <Thumb cover={game.draft.cover} title={game.draft.title} className="w-28 sm:w-40" />
+        <div className="min-w-44 flex-1"><h1 className="mb-2 poster line-clamp-2 pr-1 pb-1 text-4xl break-words sm:text-6xl">{game.draft.title}</h1><Status value={game.status} /></div>
         {game.status === "live" && <button type="button" className="btn" disabled={action.busy} onClick={() => confirm(`Take ${game.draft.title} down? Players will not be able to open it.`) && post("live", { versionId: null })}>Take down</button>}
         {game.status === "unpublished" && game.liveVersionId && <button type="button" className="btn" disabled={action.busy} onClick={() => post("live", { versionId: game.liveVersionId })}>Put it back</button>}
       </div>
-      {steps && <Steps game={game} twoStep={me.twoFactorEnabled} version={sendable} busy={action.busy} onOpen={setTab} onSend={(v) => post("submit", { versionId: v.id })} />}
-      {locked && <p className="pop-in mt-6 rounded-[22px] bg-[#ffe48a] px-5 py-4 font-medium">A person is going to play it. We email you as soon as there is an answer.</p>}
-      <div role="tablist" className="mt-7 inline-flex max-w-full gap-1 rounded-[18px] bg-card p-1.5">
-        {TABS.map((name) => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`h-11 rounded-[13px] px-4 font-semibold transition-colors sm:px-6 ${tab === name ? "bg-ink text-white" : "hover:bg-raised"}`}>{name}</button>)}
+      {steps && <Steps game={game} twoStep={me.twoFactorEnabled} version={sendable} busy={action.busy} onOpen={(next) => { setTab(next); requestAnimationFrame(() => document.getElementById("work")?.scrollIntoView({ behavior: "smooth" })); }} onSend={(v) => post("submit", { versionId: v.id })} />}
+      {locked && <p className="pop-in mt-6 rounded-[18px] bg-sun px-5 text-ink py-4 font-medium">A person is going to play it. We email you as soon as there is an answer.</p>}
+      <div id="work" role="tablist" className="mt-8 inline-flex max-w-full scroll-mt-32 gap-1 rounded-[18px] bg-[#131624] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)] md:scroll-mt-6">
+        {TABS.map((name) => <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`h-11 rounded-[13px] px-4 font-semibold transition-colors sm:px-6 ${tab === name ? "bg-white text-ink" : "text-soft hover:bg-white/10 hover:text-white"}`}>{name}</button>)}
       </div>
       <div className="mt-6 empty:hidden"><Problem>{action.error?.message}</Problem></div>
 
@@ -89,7 +89,7 @@ export default function GamePage({ params: { id } }: Route.ComponentProps) {
                     <span className="ml-auto text-sm text-muted tabular-nums">{date(v.createdAt)}{v.bytes && v.fileCount ? `, ${size(v.bytes)} in ${v.fileCount} ${v.fileCount === 1 ? "file" : "files"}` : null}</span>
                   </div>
                   {v.notes && <p className="mt-1 text-soft">{v.notes}</p>}
-                  {v.review && <blockquote className="mt-3 rounded-[18px] bg-[#fff3c4] px-4 py-3 whitespace-pre-line"><span className="block text-sm font-semibold">From the reviewer</span>{v.review}</blockquote>}
+                  {v.review && <blockquote className="mt-3 rounded-[14px] bg-sun/15 px-4 shadow-[inset_0_0_0_1px_rgb(255_194_26/0.4)] py-3 whitespace-pre-line"><span className="block text-sm font-semibold text-sun">From the reviewer</span>{v.review}</blockquote>}
                   {v.status === "waiting_for_checks" && <p className="mt-2 text-soft">We check every ZIP on a computer of our own, one after the other. You can close this page. If it takes more than a few minutes, we email you.</p>}
                   <Findings list={v.findings} />
                   {actions(v)}

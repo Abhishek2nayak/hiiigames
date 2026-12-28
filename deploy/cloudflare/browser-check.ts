@@ -10,7 +10,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(origin, { waitUntil: "networkidle" });
-  await page.getByRole("heading", { name: "Tap a game and you're in" }).waitFor();
+  await page.getByRole("heading", { name: "Pick. Click. Play." }).waitFor();
   assert.equal(await page.getByRole("link", { name: "Sign in", exact: true }).count(), 0);
   await mkdir(new URL("../../test-results/", import.meta.url), { recursive: true });
   await page.screenshot({ path: new URL("../../test-results/cloudflare-home.png", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), fullPage: true });

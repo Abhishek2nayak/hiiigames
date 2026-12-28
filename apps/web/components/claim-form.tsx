@@ -21,7 +21,7 @@ export function ClaimFields({ game }: { game: string }) {
 export function ClaimForm({ game }: { /** Address of the game, when they came from its page. */ game: string }) {
   const { busy, error, run } = useAction();
   const [sentTo, setSentTo] = useState<string | null>(null);
-  if (sentTo) return <p role="status" className="rounded-control bg-[#e3f8d0] px-4 py-3 font-medium text-text">Your claim is in. We sent a note to {sentTo}, and the result goes there too.</p>;
+  if (sentTo) return <p role="status" className="rounded-control bg-[#e3f8d0] px-4 py-3 font-medium text-ink">Your claim is in. We sent a note to {sentTo}, and the result goes there too.</p>;
   return (
     <form className="space-y-5 text-base leading-normal text-text" onSubmit={(event) => {
       event.preventDefault();

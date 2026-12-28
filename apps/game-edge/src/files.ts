@@ -11,8 +11,8 @@ export type Release = { version: string; status: "live" | "suspended"; game?: st
 
 export const folderKey = (slug: string, versionId: string) => `games/${slug}/${versionId}`;
 
-/** For uploads. A request to Cloudflare's Free plan ends at 100 MB, so a ZIP or a single file has to stay below that. */
-export const LIMITS = { zipBytes: 95 * 1024 ** 2, fileBytes: 95 * 1024 ** 2, bytes: 250 * 1024 ** 2, files: 1500 };
+/** For uploads. A request to Cloudflare's Free plan ends at 100 MB, so a single file has to stay below that. */
+export const LIMITS = { zipBytes: 20 * 1024 ** 2, fileBytes: 95 * 1024 ** 2, bytes: 250 * 1024 ** 2, files: 1500 };
 
 export type StoredFile = { name: string; /** The checksum R2 gives every file: its MD5. */ etag: string; size: number };
 
