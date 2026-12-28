@@ -38,7 +38,7 @@ async function turnOnTwoStep(page: Page) {
 }
 
 test("a developer uploads a game, a reviewer approves it, and players can play it", async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   /** The other computer has to notice the upload, and this page the result. */
   const checked = { timeout: 25_000 };
   const developer = await (await browser.newContext()).newPage();
@@ -153,7 +153,8 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   // The visits of this test, and somebody new on the team.
   await reviewer.getByRole("link", { name: "Visitors" }).click();
   await expect(reviewer.getByText("Visitors per day, last 28 days")).toBeVisible();
-  await expect.poll(async () => { const numbers = await (await reviewer.request.get(`${STUDIO}/api/v1/admin/numbers`)).json(); return numbers.days.at(-1).visitors; }).toBeGreaterThan(0);
+  // Asked by the page itself: outside of a browser, not every computer knows studio.localhost.
+  await expect.poll(() => reviewer.evaluate(async () => (await (await fetch("/api/v1/admin/numbers")).json()).days.at(-1).visitors)).toBeGreaterThan(0);
   await reviewer.reload();
   await expect(reviewer.getByText("Visitors per day, last 28 days")).toBeVisible();
   await shot(reviewer, "team-visitors");

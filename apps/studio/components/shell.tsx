@@ -23,7 +23,10 @@ export function Shell({ siteOrigin, reviews, children }: { siteOrigin: string; r
   }, [user, open, path, navigate]);
 
   // On a phone the links are one long row, and the current one can be outside of it.
-  useEffect(() => document.querySelector("nav a[aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" }), [path, user]);
+  useEffect(() => {
+    // The braces matter: Chrome gives back a promise here, and React would take it for a clean-up.
+    void document.querySelector("nav a[aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [path, user]);
 
   const brand = <Link to="/" className="flex items-center gap-2.5" aria-label="hiiigames Studio"><Wordmark /><span className="-skew-x-12 bg-sun px-2.5 py-0.5 text-sm font-bold text-ink">Studio</span></Link>;
   if (open) return <div className="px-4 pt-6 sm:px-8"><Backdrop /><div className="mx-auto flex max-w-[1240px] max-lg:justify-center">{brand}</div><main>{children}</main></div>;
