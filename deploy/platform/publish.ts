@@ -46,7 +46,7 @@ if (!dry) {
   for (const url of [`${settings.SITE_ORIGIN}/api/v1/games?limit=1`, `${settings.SITE_ORIGIN}/`, `${settings.STUDIO_ORIGIN}/signin`]) {
     // A new address can take a moment to work everywhere.
     let status = 0;
-    for (let tries = 0; tries < 20 && status !== 200; tries++) {
+    for (let tries = 0; tries < 60 && status !== 200; tries++) {
       status = await fetch(url).then((r) => r.status, () => 0);
       if (status !== 200) await new Promise((resolve) => setTimeout(resolve, 3000));
     }
