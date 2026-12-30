@@ -9,6 +9,5 @@ playwright-report/
 .env*
 !.env.example
 .data*/
-deploy/backups/
 # Full-size pictures. The site uses the small ones made from them.
 design/originals/
