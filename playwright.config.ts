@@ -6,6 +6,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   forbidOnly: !!process.env.CI,
+  // On GitHub, a failure is also written next to the run, where everybody can read it.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   timeout: 30_000,
   // A page often needs several Workers, and all of them run on this one computer.
   expect: { timeout: 10_000 },
