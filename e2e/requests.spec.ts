@@ -60,7 +60,8 @@ test("the pages of the Studio ask for very little", async ({ page }) => {
 test("moving around on the player site asks for one thing per page", async ({ page }) => {
   const during = count(page);
   await page.goto(SITE);
-  await page.waitForTimeout(1000);
+  // The first page has to ask. On a busy computer the answer takes a while.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("hiii:me"))).not.toBeNull();
   const next = await during(() => page.goto(`${SITE}/category/puzzle`));
   expect(next.filter((path) => path.startsWith("/__manifest"))).toEqual([]);
   expect(next.filter((path) => path === "/api/auth/get-session"), "who is signed in is remembered").toEqual([]);
