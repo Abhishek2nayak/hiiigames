@@ -5,7 +5,10 @@
   "exports": {
     "./theme.css": "./src/theme.css",
     "./night.css": "./src/night.css",
+    "./desk.css": "./src/desk.css",
     "./client": "./src/client.ts",
+    "./games": "./src/games.ts",
+    "./format": "./src/format.ts",
     "./server/*": "./src/server/*.ts",
     "./entry.server": "./src/server/entry.tsx",
     "./vite": "./src/server/vite.ts",

@@ -13,8 +13,8 @@ import { teamRoutes } from "./routes/team.ts";
 
 export function createApp(ctx: Context) {
   const { config, env, auth } = ctx;
-  const ownOrigins = [config.siteOrigin, config.studioOrigin];
-  const studioHost = new URL(config.studioOrigin).host;
+  const ownOrigins = [config.siteOrigin, config.studioOrigin, config.adminOrigin];
+  const studioHost = new URL(config.studioOrigin).host, adminHost = new URL(config.adminOrigin).host;
   const app = new Hono();
 
   app.onError((error, c) => {
@@ -43,7 +43,7 @@ export function createApp(ctx: Context) {
     return c.json({ ok: true });
   });
 
-  // The two sites tell us here when a page could not be made. Both drop this header from what visitors send.
+  // The sites tell us here when a page could not be made. All of them drop this header from what visitors send.
   app.post("/api/internal/problem", async (c) => {
     if (!(await sameSecret(c.req.header("x-hiii-internal") ?? "", config.internalKey))) throw notFound("Page");
     const { site, path } = await body(c, z.object({ site: z.string().max(40), path: z.string().max(300) }));
@@ -70,6 +70,11 @@ export function createApp(ctx: Context) {
   });
 
   const v1 = new Hono();
+  // On every other address it looks as if the team's part does not exist, whoever is signed in there.
+  v1.use("/admin/*", async (c, next) => {
+    if (new URL(c.req.url).host !== adminHost) throw notFound("Page");
+    await next();
+  });
   publicRoutes(v1, ctx);
   playerRoutes(v1, ctx);
   studioRoutes(v1, ctx);

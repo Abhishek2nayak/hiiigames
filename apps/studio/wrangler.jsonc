@@ -8,6 +8,6 @@
   "workers_dev": true,
   "preview_urls": false,
   // Files are answered by Cloudflare itself and cost none of the free requests.
-  "assets": { "directory": "build/client" },
+  "assets": { "directory": "build/client", "html_handling": "drop-trailing-slash" },
   "services": [{ "binding": "API", "service": "hiii-api" }]
 }

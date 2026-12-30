@@ -29,3 +29,6 @@ export function securityHeaders({ games, connect = [], dev = false }: { games: s
 
 /** CSP source that matches every game. A star only counts there as the whole first part of a name. */
 export const allGames = () => (process.env.GAMES_ORIGIN_TEMPLATE ?? "http://{id}.localhost:4000").replace(/[^/.]*\{id\}[^.]*/, "*");
+
+/** Origins besides our own that the Studio sends files to. With direct uploads, ZIPs go to the bucket itself. */
+export const bucketOrigin = () => (process.env.QUARANTINE_URL ? [new URL(process.env.QUARANTINE_URL).origin] : []);

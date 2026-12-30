@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import { hashPassword } from "../../apps/api/src/passwords.ts";
+import { adminOrigin } from "../../apps/processor/src/addresses.ts";
 import { DATABASE, LIVE, root, run, writeConfig } from "./configs.ts";
 
 const settings = existsSync(LIVE) ? parseEnv(readFileSync(LIVE, "utf8")) : {};
@@ -40,7 +41,7 @@ try {
     const file = path.join(folder, "team.sql");
     await writeFile(file, sql.join("\n"), { mode: 0o600 });
     // Written down first: a password that is only in the database helps nobody.
-    await writeFile(out, `Sign in: ${settings.STUDIO_ORIGIN}/signin\nGive each person only their own password, and delete this file afterwards.\n\n${lines.join("\n")}`, { mode: 0o600 });
+    await writeFile(out, `Sign in: ${adminOrigin(settings)}/signin for the team pages, ${settings.STUDIO_ORIGIN}/signin for the Studio\nGive each person only their own password, and delete this file afterwards.\n\n${lines.join("\n")}`, { mode: 0o600 });
     await d1("--yes", "--file", file).catch(async (error) => { await rm(out); throw error; });
     console.log(`${lines.length} new passwords are in ${out}`);
   }

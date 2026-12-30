@@ -1,15 +1,16 @@
 import { AuthForm } from "@hiii/ui/auth";
 import { Welcome } from "@hiii/ui/form";
 import { Pals } from "@hiii/ui/toys";
+import { Private } from "@/components/head";
 import { useSettings } from "@/lib/settings";
 
-const STEPS = [["Make an account", "Your email and a code is enough"], ["Drop in your ZIP", "We check it, then you play it here in private"], ["Send it for review", "A person plays it and tells you the answer"]] as const;
+const STEPS = [["Make an account", "With your email. A password is not needed"], ["Drop in your ZIP", "We check it, then you play it here in private"], ["Send it for review", "A person plays it and tells you the answer"]] as const;
 
 export default function SignInPage() {
-  const { siteOrigin, google, turnstile, welcome } = useSettings();
+  const { siteOrigin, google, turnstile, pictures: { welcome = null } } = useSettings();
   return (
     <div className="beside-form mx-auto grid max-w-[1240px] items-center gap-x-20 lg:min-h-[calc(100svh-7rem)] lg:grid-cols-[1.15fr_1fr]">
-      <title>Sign in | hiiigames Studio</title>
+      <Private title="Sign in" />
       <section aria-label="How it works" className="max-lg:hidden">
         <p className="poster text-[clamp(64px,6.6vw,104px)]">Your game.<br /><span className="text-sun">Out there.</span></p>
         <div className="mt-10 flex items-end gap-6">
@@ -24,7 +25,7 @@ export default function SignInPage() {
           {welcome ? <img src={welcome} alt="" className="w-60 shrink-0 max-xl:hidden" /> : <Pals className="w-60 shrink-0 max-xl:hidden" />}
         </div>
       </section>
-      <Welcome picture={welcome}><AuthForm passwords privacyUrl={`${siteOrigin}/privacy`} google={google} turnstile={turnstile} /></Welcome>
+      <Welcome picture={welcome}><AuthForm passwords home="/games" privacyUrl={`${siteOrigin}/privacy`} google={google} turnstile={turnstile} /></Welcome>
     </div>
   );
 }

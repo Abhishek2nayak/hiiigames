@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { connect } from "../../apps/processor/src/api.ts";
 import { publishOwnGames } from "../../apps/processor/src/own-games.ts";
-import { type Settings, DATABASE, complete, root, settingsFor, wrangler, writeConfig } from "./configs.ts";
+import { type Settings, DATABASE, PARTS, complete, root, settingsFor, wrangler, writeConfig } from "./configs.ts";
 
 const quiet = { ...process.env, WRANGLER_HIDE_BANNER: "true", WRANGLER_SEND_METRICS: "false" };
 
@@ -17,7 +17,7 @@ export async function startLocal({ folder, port, settings, sites = false, ready 
 }) {
   const state = path.join(folder, "state"), configs = path.join(folder, "configs");
   const all = complete({ LOCAL: "1", INTERNAL_KEY: "local-internal-key", ...settings });
-  const parts = sites ? (["api", "play", "web", "studio"] as const) : (["api", "play"] as const);
+  const parts = sites ? PARTS : (["api", "play"] as const);
   const files = await Promise.all(parts.map((part) => writeConfig(part, configs, { vars: settingsFor(part, all) })));
   const router = path.join(configs, "router.json");
   await writeFile(router, JSON.stringify({

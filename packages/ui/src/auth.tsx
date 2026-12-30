@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useLayoutEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, api, safePath } from "./client.ts";
 import { Field, Narrow, Problem } from "./form.tsx";
@@ -47,10 +47,10 @@ const GoogleButton = ({ busy, onClick }: { busy: boolean; onClick: () => void })
   </button>
 );
 
-export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords = false }: { privacyUrl: string; /** Asks for a password first. The Studio does, because the team has them. */ passwords?: boolean; google?: boolean; /** Cloudflare's site key. Empty means there is no check before we send a code. */ turnstile?: string }) {
+export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords = false, home = "/", invited = false }: { /** Where people go after signing in, when no other page asked for it. */ home?: string; /** Nobody can just join here. Whoever was invited gets a link that opens the other form. */ invited?: boolean; privacyUrl: string; /** Asks for a password first. The Studio does, because the team has them. */ passwords?: boolean; google?: boolean; /** Cloudflare's site key. Empty means there is no check before we send a code. */ turnstile?: string }) {
   const [params] = useSearchParams();
-  const next = safePath(params.get("next"));
-  const [step, setStep] = useState<Step>(params.has("new") || params.get("error") === "ADULTS_ONLY" ? "up" : "in");
+  const next = params.get("next") ? safePath(params.get("next")) : home;
+  const [step, setStep] = useState<Step>("in");
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [person, setPerson] = useState("");
   const [tries, setTries] = useState(0);
@@ -69,8 +69,13 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords
   // A full page load, so nothing from the signed-out state is kept.
   const done = () => location.assign(next);
 
-  const refused = params.get("error");
-  const [notice, setNotice] = useState(refused && (REFUSED[refused] ?? "Google sign-in did not work. Try again, or use your email."));
+  const [notice, setNotice] = useState<string | null>(null);
+  // Only now, because the page can be a plain file that was made without knowing what stands behind the "?".
+  const refused = params.get("error"), joining = params.has("new") || refused === "ADULTS_ONLY";
+  useLayoutEffect(() => {
+    if (refused) setNotice(REFUSED[refused] ?? "Google sign-in did not work. Try again, or use your email.");
+    if (joining) setStep("up");
+  }, [refused, joining]);
   /** Sends one of our forms, with the proof that a person did it. Every proof works once. */
   const sendForm = async <T,>(path: string, body: Record<string, unknown>) => {
     if (turnstile && !person) throw new ApiError(0, "unchecked", "Wait until the check above says you are a person, then try again");
@@ -195,9 +200,9 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords
   const password = !creating && withPassword;
   return (
     <Narrow title={creating ? "Create your account" : "Sign in"}>
-      <div role="tablist" aria-label="Sign in or join" className="mb-6 grid grid-cols-2 gap-1 rounded-[15px] bg-black/35 p-1">
+      {!invited && <div role="tablist" aria-label="Sign in or join" className="mb-6 grid grid-cols-2 gap-1 rounded-[15px] bg-black/35 p-1">
         {([["in", "Sign in"], ["up", "Create account"]] as const).map(([to, label]) => <button key={to} type="button" role="tab" aria-selected={step === to} onClick={() => { setNotice(null); setStep(to); }} className={`h-11 rounded-xl font-bold transition-colors ${step === to ? "bg-white text-ink" : "text-soft hover:text-white"}`}>{label}</button>)}
-      </div>
+      </div>}
       {notice && <p role="alert" className="mb-5 rounded-control bg-[#ffe48a] px-4 py-3 font-medium text-ink">{notice}</p>}
       {google && (
         <>
@@ -205,7 +210,8 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords
           <p className="my-5 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or with your email</p>
         </>
       )}
-      <form key={step} className="space-y-4" onSubmit={(event) => {
+      {/* One key for every way in, so the email box stays the same one: what somebody is typing is never lost. */}
+      <form key="start" className="space-y-4" onSubmit={(event) => {
         const form = values(event);
         const { password: _, ...kept } = form;
         setTyped(kept);
@@ -238,7 +244,7 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords
         <button className="btn btn-primary btn-large w-full" disabled={busy}>{password ? "Sign in" : "Email me a code"}</button>
       </form>
       {password && <div className="mt-6 flex flex-col items-start gap-3 text-soft"><button type="button" className={quiet} onClick={() => { setNotice(null); setStep("forgot"); }}>Forgot your password?</button><button type="button" className={quiet} onClick={() => { setNotice(null); setWithPassword(false); }}>No password? Get a code by email</button></div>}
-      {creating && <p className="mt-6 text-sm text-muted">You can play every game without an account. <Link className="underline" to={privacyUrl}>What we store</Link></p>}
+      {creating && !invited && <p className="mt-6 text-sm text-muted">You can play every game without an account. <Link className="underline" to={privacyUrl}>What we store</Link></p>}
     </Narrow>
   );
 }

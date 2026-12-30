@@ -26,6 +26,9 @@ const details = z.object({
 /** Enough to start uploading. The rest is only needed before a review. */
 const EMPTY = { tagline: "", description: "", category: "casual", mobile: false, controls: [], cover: null } satisfies Omit<GameDetails, "title">;
 const slugify = (name: string) => name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+const DAY = 86_400_000;
+const midnight = () => Math.floor(Date.now() / DAY) * DAY;
+const dayName = (time: number) => new Date(time).toISOString().slice(0, 10);
 const isDuplicate = (error: unknown): boolean => error instanceof Error && (/UNIQUE constraint failed/.test(error.message) || isDuplicate(error.cause));
 
 export function studioRoutes(app: Hono, ctx: Context) {
@@ -46,25 +49,40 @@ export function studioRoutes(app: Hono, ctx: Context) {
     return { user, studio, game };
   }
   /** For changes of the store page. Part of the change itself, so a review cannot begin in between. */
-  const notInReview = (gameId: string) => sql`not exists (select 1 from game_versions where game_id = ${gameId} and status = 'in_review')`;
+  const notInReview = (gameId: string) => sql`${games.detailsSubmittedAt} is null and not exists (select 1 from game_versions where game_id = ${gameId} and status = 'in_review')`;
+  /** While games run next to our own sites, only people we know may upload. See DEPLOY.md. */
+  const mayOpen = (user: { role?: string | null | undefined; email: string }) => !config.studioEmails.length || (user.role ?? "player") !== "player" || config.studioEmails.includes(user.email.toLowerCase());
 
   app.get("/studio", async (c) => {
     const user = await requireUser(ctx, c);
     const studio = await db.query.studios.findFirst({ where: eq(studios.ownerId, user.id) });
-    if (!studio) return c.json({ studio: null, games: [] });
-    const list = await db.select({ game: games, latest: { status: versions.status, number: versions.number } }).from(games)
+    if (!studio) return c.json({ studio: null, open: mayOpen(user), games: [], days: [], before: { plays: 0 } });
+    // Everything the first page shows, in one answer: each request counts against the free ones of the day.
+    const today = midnight();
+    const [list, finished, fresh] = await Promise.all([db.select({ game: games, latest: { status: versions.status, number: versions.number } }).from(games)
       .leftJoin(versions, and(eq(versions.gameId, games.id), sql`${versions.number} = (select max(number) from game_versions v where v.game_id = ${games.id})`))
-      .where(eq(games.studioId, studio.id)).orderBy(desc(games.createdAt)).limit(200);
+      .where(eq(games.studioId, studio.id)).orderBy(desc(games.createdAt)).limit(200),
+      db.select({ day: playDays.day, plays: sql<number>`sum(${playDays.plays})` }).from(playDays).innerJoin(games, eq(games.id, playDays.gameId))
+        .where(and(eq(games.studioId, studio.id), gte(playDays.day, dayName(today - 55 * DAY)))).groupBy(playDays.day),
+      // The last two days are not added up yet. "cross join" makes SQLite go through the index of each game, and not through every play.
+      db.all<{ day: string; plays: number }>(sql`select strftime('%Y-%m-%d', p.created_at / 1000, 'unixepoch') as day, count(*) as plays
+        from games g cross join plays p on p.game_id = g.id and p.created_at >= ${today - DAY} where g.studio_id = ${studio.id} group by 1`),
+    ]);
+    const plays = new Map([...finished, ...fresh].map((d) => [d.day, d.plays]));
+    const days = Array.from({ length: 56 }, (_, i) => ({ date: dayName(today - (55 - i) * DAY), plays: plays.get(dayName(today - (55 - i) * DAY)) ?? 0 }));
     return c.json({
-      studio: { name: studio.name, slug: studio.slug },
-      games: list.map(({ game: g, latest }) => ({ id: g.id, slug: g.slug, status: g.status, title: g.draft.title, cover: g.draft.cover, plays: g.plays, latest })),
+      studio: { name: studio.name, slug: studio.slug }, open: true,
+      days: days.slice(28), before: { plays: days.slice(0, 28).reduce((all, d) => all + d.plays, 0) },
+      games: list.map(({ game: g, latest }) => ({ id: g.id, slug: g.slug, status: g.status, title: g.draft.title, cover: g.draft.cover, plays: g.plays, likes: g.likes, dislikes: g.dislikes, latest,
+        pageDone: details.safeParse(g.draft).success, pageInReview: g.detailsSubmittedAt !== null, pageNote: g.detailsNote,
+      })),
     });
   });
 
   app.post("/studio", async (c) => {
     const user = await requireUser(ctx, c);
     const { name } = await body(c, z.object({ name: z.string().trim().min(2).max(40), agree: z.literal(true, { error: "Accept the developer agreement to continue" }) }));
-    if (config.studioEmails.length && user.role === "player" && !config.studioEmails.includes(user.email.toLowerCase())) throw new HttpError(403, "not_open", "Studios are not open to everyone yet. Write to us if you want to be one of the first");
+    if (!mayOpen(user)) throw new HttpError(403, "not_open", "Studios are not open to everyone yet. Write to us if you want to be one of the first");
     const slug = slugify(name);
     if (slug.length < 2) throw new HttpError(400, "invalid", "Use at least two letters or numbers from a to z in the name");
     try {
@@ -74,6 +92,15 @@ export function studioRoutes(app: Hono, ctx: Context) {
       throw error;
     }
     return c.json({ slug }, 201);
+  });
+
+  /** Somebody who may not open a studio yet tells us about their game. It is only an email, nothing is stored. */
+  app.post("/studio/request", async (c) => {
+    const user = await requireUser(ctx, c);
+    const { link, about } = await body(c, z.object({ link: z.url({ protocol: /^https?$/, error: "Paste the full address, with https://" }).max(300), about: z.string().trim().min(10, "Tell us a little more, in at least 10 characters").max(1000) }));
+    await limited(countUp(db, "studio-request", user.id, 2, 86_400));
+    later(c, notify(ctx, "reviewers", { subject: `${user.name} asks for a studio`, text: [`${user.name}, ${user.email}`, link, about] }));
+    return c.json({ ok: true }, 202);
   });
 
   app.post("/studio/games", async (c) => {
@@ -93,13 +120,16 @@ export function studioRoutes(app: Hono, ctx: Context) {
   });
 
   app.get("/studio/games/:id", async (c) => {
-    const { game } = await requireGame(c);
+    const { user, game } = await requireGame(c);
+    // Asked for once per visit. The page also looks here while a ZIP is checked, and does not need the numbers then.
+    const stats = c.req.query("numbers") ? await numbersOf(game) : undefined;
     const list = await db.query.versions.findMany({ where: eq(versions.gameId, game.id), orderBy: desc(versions.number), limit: 30 });
     const decisions = list.length
       ? await db.query.reviews.findMany({ where: inArray(reviews.versionId, list.map((v) => v.id)), orderBy: desc(reviews.createdAt) })
       : [];
     return c.json({
       id: game.id, slug: game.slug, status: game.status, draft: game.draft, liveVersionId: game.liveVersionId, plays: game.plays, likes: game.likes, dislikes: game.dislikes,
+      twoStep: Boolean(user.twoFactorEnabled), pageInReview: game.detailsSubmittedAt !== null, pageNote: game.detailsNote, publicUrl: game.status === "live" ? `${config.siteOrigin}/game/${game.slug}` : null, stats,
       pendingEdits: Boolean(game.published) && JSON.stringify(game.published) !== JSON.stringify(game.draft),
       versions: list.map((v) => ({
         id: v.id, number: v.number, status: v.status, notes: v.notes, bytes: v.bytes, fileCount: v.fileCount, findings: v.findings, createdAt: v.createdAt,
@@ -210,6 +240,8 @@ export function studioRoutes(app: Hono, ctx: Context) {
       if (isDuplicate(error)) throw new HttpError(409, "in_review", "Another version is already in review");
       throw error;
     }
+    // This review covers the store page as well.
+    await db.update(games).set({ detailsSubmittedAt: null, detailsNote: null }).where(eq(games.id, game.id));
     later(c, notify(ctx, { id: user.id }, {
       subject: `We received ${game.draft.title}`,
       text: ["Your game is in the review line. A person will play it, and you get an email with the result either way.", "You can keep the page open or close it. Nothing else is needed from you."],
@@ -218,13 +250,29 @@ export function studioRoutes(app: Hono, ctx: Context) {
     later(c, notify(ctx, "reviewers", {
       subject: `Waiting for review: ${game.draft.title}`,
       text: [`${studio.name} sent a version for review.`],
-      button: { label: "Open the review page", url: `${config.studioOrigin}/review` },
+      button: { label: "Open the review page", url: `${config.adminOrigin}/review` },
+    }));
+    return c.json({ ok: true });
+  });
+
+  /** A changed store page of a live game, without a new version. */
+  app.post("/studio/games/:id/page", async (c) => {
+    const { user, studio, game } = await requireGame(c);
+    if (!user.twoFactorEnabled) throw new HttpError(403, "two_factor_required", "Turn on two-step sign-in before you submit a game");
+    if (!game.published || game.status !== "live") throw new HttpError(409, "not_live", "The store page goes along with your first version");
+    if (JSON.stringify(game.published) === JSON.stringify(game.draft)) throw new HttpError(409, "no_changes", "There is nothing new on the store page");
+    const sent = await db.update(games).set({ detailsSubmittedAt: new Date(), detailsNote: null }).where(and(eq(games.id, game.id), eq(games.status, "live"), notInReview(game.id))).returning({ id: games.id });
+    if (!sent.length) throw new HttpError(409, "in_review", "This game is already in review");
+    later(c, notify(ctx, "reviewers", {
+      subject: `Store page to review: ${game.draft.title}`, text: [`${studio.name} changed the store page. The game itself stays the same.`],
+      button: { label: "Open the review page", url: `${config.adminOrigin}/review` },
     }));
     return c.json({ ok: true });
   });
 
   app.post("/studio/games/:id/withdraw", async (c) => {
     const { game } = await requireGame(c);
+    await db.update(games).set({ detailsSubmittedAt: null }).where(eq(games.id, game.id));
     await db.update(versions).set({ status: "ready", submittedAt: null }).where(and(eq(versions.gameId, game.id), eq(versions.status, "in_review")));
     return c.json({ ok: true });
   });
@@ -256,10 +304,8 @@ export function studioRoutes(app: Hono, ctx: Context) {
   });
 
   /** Finished days come from the daily numbers, today from the plays themselves. */
-  app.get("/studio/games/:id/stats", async (c) => {
-    const { game } = await requireGame(c);
-    const today = Math.floor(Date.now() / 86_400_000) * 86_400_000;
-    const name = (time: number) => new Date(time).toISOString().slice(0, 10);
+  async function numbersOf(game: typeof games.$inferSelect) {
+    const today = midnight(), name = dayName;
     const [days, [now]] = await Promise.all([
       db.select().from(playDays).where(and(eq(playDays.gameId, game.id), gte(playDays.day, name(today - 27 * 86_400_000)))),
       // Yesterday as well, because it is added up only later in the night.
@@ -272,12 +318,12 @@ export function studioRoutes(app: Hono, ctx: Context) {
     byDay.set(name(today), { plays: now!.plays, loaded: now!.loaded, mobile: now!.mobile });
     byDay.set(name(today - 86_400_000), { plays: now!.yesterday, loaded: now!.yesterdayLoaded, mobile: now!.yesterdayMobile });
     const sum = (what: "plays" | "loaded" | "mobile") => [...byDay.values()].reduce((all, d) => all + d[what], 0);
-    return c.json({
+    return {
       total: { plays: sum("plays"), loaded: sum("loaded"), mobile: sum("mobile"), loadMs: game.typical?.loadMs ?? null, medianSeconds: game.typical?.seconds ?? null },
       days: Array.from({ length: 28 }, (_, i) => {
         const date = name(today - (27 - i) * 86_400_000);
         return { date, plays: byDay.get(date)?.plays ?? 0 };
       }),
-    });
-  });
+    };
+  }
 }

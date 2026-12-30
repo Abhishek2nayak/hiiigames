@@ -33,7 +33,7 @@ function TwoStep({ user, password }: { user: User; password: boolean }) {
           setSetup({ image: await toDataURL(totpURI, { margin: 2, width: 208 }), secret: new URL(totpURI).searchParams.get("secret") ?? "", backupCodes });
         });
       }}>
-        <p className="text-soft">A code from an authenticator app protects your account even if someone gets into your email. Developers need this before a game can be reviewed.</p>
+        <p className="text-soft">A code from an authenticator app protects your account even if someone gets into your email. Everybody who publishes or reviews games needs this.</p>
         {password && <Field label="Your password" name="password" type="password" autoComplete="current-password" required />}
         <Problem>{error?.code === "INVALID_PASSWORD" ? "That password is not right" : error?.message}</Problem>
         <button className="btn btn-primary" disabled={busy}>Set up</button>

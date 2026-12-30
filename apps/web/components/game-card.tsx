@@ -26,7 +26,7 @@ export function GameCard({ game, first = false, small = false, lead = false, ran
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <Link to={`/game/${game.slug}`} prefetch="intent" style={gameTint(game)} className={`game-card reveal relative block min-w-0 ${lead ? "min-h-64" : "aspect-[4/3]"} ${className}`} onPointerMove={lean}
+    <Link to={`/game/${game.slug}`} style={gameTint(game)} className={`game-card reveal relative block min-w-0 ${lead ? "min-h-64" : "aspect-[4/3]"} ${className}`} onPointerMove={lean}
       onPointerEnter={() => { if (clips) timer.current = setTimeout(() => setLive(true), REST_MS); }} onPointerLeave={() => { clearTimeout(timer.current); setLive(false); }}>
       <span className="frame absolute inset-0 block"><span className="frame-in relative block size-full">
         <Cover game={game} first={first} className="face absolute inset-0 size-full object-[50%_30%]" />

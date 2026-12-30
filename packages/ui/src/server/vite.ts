@@ -6,10 +6,11 @@ import type { UserConfig } from "vite";
 import { allGames, securityHeaders } from "./headers.ts";
 import { findPictures } from "./pictures.ts";
 
-/** Build and development settings shared by both sites. `origin` is the address people open while developing. */
+/** Build and development settings shared by our sites. `origin` is the address people open while developing. */
 export function siteVite({ root, origin }: { root: string; origin: string }): UserConfig {
   const settings = path.join(root, "../../.env");
-  if (existsSync(settings)) process.loadEnvFile(settings);
+  // A build for another place brings all of its own settings along.
+  if (existsSync(settings) && !process.env.BUILD_FOR) process.loadEnvFile(settings);
   return {
     root,
     plugins: [

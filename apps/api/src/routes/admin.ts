@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { folderKey } from "@hiii/game-edge/files";
 import type { Hono } from "hono";
 import { z } from "zod";
@@ -25,7 +25,7 @@ export function adminRoutes(app: Hono, ctx: Context) {
 
   app.get("/admin/overview", async (c) => {
     await requireTeam(ctx, c, "reviewer");
-    const [queue, open, log, claims, uploads] = await Promise.all([
+    const [queue, open, log, claims, uploads, pages] = await Promise.all([
       db.select({
         id: versions.id, number: versions.number, notes: versions.notes, submittedAt: versions.submittedAt, findings: versions.findings,
         bytes: versions.bytes, fileCount: versions.fileCount, previewId: versions.previewId, details: games.draft, published: games.published, slug: games.slug, studio: studios.name,
@@ -44,9 +44,12 @@ export function adminRoutes(app: Hono, ctx: Context) {
       // ZIPs that wait for the processor. When this list only grows, nobody has started it.
       db.select({ id: jobs.versionId, slug: games.slug, stage: jobs.stage, attempts: jobs.attempts, worker: jobs.worker, lastError: jobs.lastError, createdAt: jobs.createdAt })
         .from(jobs).innerJoin(versions, eq(versions.id, jobs.versionId)).innerJoin(games, eq(games.id, versions.gameId)).orderBy(asc(jobs.createdAt)).limit(50),
+      db.select({ id: games.id, slug: games.slug, submittedAt: games.detailsSubmittedAt, details: games.draft, published: games.published, studio: studios.name })
+        .from(games).innerJoin(studios, eq(studios.id, games.studioId)).where(isNotNull(games.detailsSubmittedAt)).orderBy(asc(games.detailsSubmittedAt)).limit(50),
     ]);
     return c.json({
       queue: queue.map(({ previewId, published, ...v }) => ({ ...v, isUpdate: Boolean(published), previewOrigin: config.gamesOriginTemplate.replace("{id}", previewId) })),
+      pages,
       reports: open,
       claims,
       uploads,
@@ -78,7 +81,7 @@ export function adminRoutes(app: Hono, ctx: Context) {
       db.update(versions).set({ status: decision }).where(and(eq(versions.id, id), mine)).returning({ id: versions.id }),
       written(db, sql`insert into audit_logs (id, actor_id, action, target, details) select ${crypto.randomUUID()}, ${admin.id}, ${`version.${decision}`}, ${id}, ${JSON.stringify({ game: game.slug })} where ${mine}`),
       ...(decision === "approved" ? [db.update(games).set({
-        status: "live", liveVersionId: id, published: sql`${games.draft}`, publishedAt: sql`coalesce(${games.publishedAt}, ${Date.now()})`, releasePending: true,
+        status: "live", liveVersionId: id, published: sql`${games.draft}`, publishedAt: sql`coalesce(${games.publishedAt}, ${Date.now()})`, releasePending: true, detailsSubmittedAt: null, detailsNote: null,
       }).where(and(eq(games.id, game.id), mine))] : []),
     ]);
     if (!decided.length) throw new HttpError(409, "decided", "This version is no longer waiting for review");
@@ -91,6 +94,26 @@ export function adminRoutes(app: Hono, ctx: Context) {
     } : {
       subject: decision === "rejected" ? `${title} was not accepted` : `${title} needs a few changes`,
       text: ["A person played your game. This is what they wrote:", note, ...(decision === "rejected" ? [] : ["Upload a new version when it is ready and send it again. There is no limit on tries."])],
+      button: { label: "Open it in the Studio", url: `${config.studioOrigin}/games/${game.id}` },
+    }));
+    return c.json({ ok: true });
+  });
+
+  /** Only the store page changed. `submittedAt` says which text the reviewer had in front of them. */
+  app.post("/admin/games/:id/page", async (c) => {
+    const admin = await requireTeam(ctx, c, "reviewer");
+    const id = parse(z.uuid(), c.req.param("id"));
+    const { decision, note, submittedAt } = await body(c,
+      z.object({ decision: z.enum(["approved", "changes_requested"]), note: z.string().trim().max(2000).default(""), submittedAt: z.iso.datetime() })
+        .refine((b) => b.decision === "approved" || b.note.length >= 10, { path: ["note"], error: "Tell the developer what to change, in at least 10 characters" }));
+    const fine = decision === "approved";
+    const [game] = await db.update(games).set({ ...(fine ? { published: sql`${games.draft}` } : {}), detailsSubmittedAt: null, detailsNote: fine ? null : note })
+      .where(and(eq(games.id, id), eq(games.detailsSubmittedAt, new Date(submittedAt)))).returning();
+    if (!game) throw new HttpError(409, "decided", "This store page is no longer waiting, or it changed. Load the page again");
+    await audit(db, admin.id, `page.${decision}`, id, { game: game.slug });
+    later(c, tellOwner(game.studioId, {
+      subject: fine ? `The new store page of ${game.draft.title} is up` : `The store page of ${game.draft.title} needs a change`,
+      text: fine ? ["We looked at your changes, and players see them now."] : ["Your game stays online with the old page. This is what the reviewer wrote:", note],
       button: { label: "Open it in the Studio", url: `${config.studioOrigin}/games/${game.id}` },
     }));
     return c.json({ ok: true });

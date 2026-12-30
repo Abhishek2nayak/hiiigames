@@ -26,6 +26,8 @@ export function readConfig(env: { readonly [setting: string]: unknown }) {
     local,
     siteOrigin: setting("SITE_ORIGIN", "http://localhost:3000"),
     studioOrigin: setting("STUDIO_ORIGIN", "http://localhost:3001"),
+    /** The team's own site. The only address where the team's part of the API answers. */
+    adminOrigin: setting("ADMIN_ORIGIN", "http://localhost:3002"),
     gamesOriginTemplate: setting("GAMES_ORIGIN_TEMPLATE", "http://{id}.localhost:4000"),
     authSecret: setting("AUTH_SECRET", "local-development-secret-do-not-use-anywhere-else"),
     /** Shared with the two sites, whose own page rendering is not limited per visitor. */

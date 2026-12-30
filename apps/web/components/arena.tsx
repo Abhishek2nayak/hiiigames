@@ -69,7 +69,7 @@ export function Arena({ games }: { games: Game[] }) {
             {games.slice(0, PLACES).map((game, i) => {
               const at = place(i), big = BIG.includes(at);
               return (
-                <Link key={game.id} to={`/game/${game.slug}`} prefetch="intent" data-place={at} data-big={big || undefined} style={{ ...gameTint(game), "--at": at } as CSSProperties} className="tile absolute block"
+                <Link key={game.id} to={`/game/${game.slug}`} data-place={at} data-big={big || undefined} style={{ ...gameTint(game), "--at": at } as CSSProperties} className="tile absolute block"
                   onPointerEnter={(event) => event.pointerType === "mouse" && setOver(game.id)}>
                   <span className="frame tile-frame block size-full"><span className="frame-in relative block size-full">
                     <Cover game={game} first className="tile-face absolute inset-0 size-full object-[50%_30%]" />
@@ -78,7 +78,7 @@ export function Arena({ games }: { games: Game[] }) {
                     {big && <span aria-hidden className="tile-shine absolute inset-0" />}
                     <span className="tile-text absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 text-white">
                       <span className="min-w-0">
-                        <span className="tile-name poster block whitespace-nowrap">{game.title}</span>
+                        <span className="tile-name poster" style={{ "--long": Math.min(1.7, Math.max(1, game.title.length / 12)) } as CSSProperties}>{game.title}</span>
                         <span className="tile-line mt-2 block font-semibold">{game.tagline}</span>
                         <span className="sr-only">{categoryName(game.category)}</span>
                       </span>

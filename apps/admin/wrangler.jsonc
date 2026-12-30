@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "hiii-admin",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false,
+  // Files are answered by Cloudflare itself and cost none of the free requests.
+  "assets": { "directory": "build/client", "html_handling": "drop-trailing-slash" },
+  "services": [{ "binding": "API", "service": "hiii-api" }]
+}

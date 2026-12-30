@@ -48,7 +48,7 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
     baseURL: origin,
     basePath: "/api/auth",
     secret: config.authSecret,
-    trustedOrigins: [config.siteOrigin, config.studioOrigin],
+    trustedOrigins: [config.siteOrigin, config.studioOrigin, config.adminOrigin],
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     // A sign-in costs an email, so it lasts a while.
     session: { expiresIn: 30 * 24 * HOUR, updateAge: 24 * HOUR },
@@ -59,14 +59,16 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
       minPasswordLength: 10,
       revokeSessionsOnPasswordReset: true,
       password: { hash: (password) => hashPassword(config.authSecret, password), verify: ({ hash, password }) => samePassword(config.authSecret, password, hash) },
-      async sendResetPassword({ user, token }) {
+      async sendResetPassword({ user, token }, request) {
         // Everyone else has no password, and gets no email that somebody asked for in their name.
         if ((user as { role?: string }).role === "player" && !(await hasPassword(db, user.email))) return;
+        // Back to the site where they asked. The player site has no form for it.
+        const site = request?.headers.get("origin") === config.adminOrigin ? config.adminOrigin : config.studioOrigin;
         await sendEmail(user.email, {
           subject: "Set a new password",
           text: ["Use this button to set a new password for your hiiigames account. It works once, for one hour."],
           // Behind the #, so the secret never reaches a server's log.
-          button: { label: "Set a new password", url: `${config.studioOrigin}/signin#reset=${token}` },
+          button: { label: "Set a new password", url: `${site}/signin#reset=${token}` },
           note: "If you did not ask for this, ignore this email. Your old password keeps working.",
         }).catch((error) => console.error("Password link not sent", error));
       },
@@ -171,7 +173,7 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
       // Google checks its own visitors, so only our own forms need this.
       ...(config.turnstileSiteKey && config.turnstileSecret ? [captcha({
         provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: [SEND_CODE, "/sign-in/email", "/request-password-reset"],
-        expectedAction: "account", allowedHostnames: [config.siteOrigin, config.studioOrigin].map((o) => new URL(o).hostname),
+        expectedAction: "account", allowedHostnames: [config.siteOrigin, config.studioOrigin, config.adminOrigin].map((o) => new URL(o).hostname),
       })] : []),
     ],
     telemetry: { enabled: false },

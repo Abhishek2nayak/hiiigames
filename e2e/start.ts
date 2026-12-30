@@ -8,7 +8,7 @@ import { connect } from "../apps/processor/src/api.ts";
 import { processNext } from "../apps/processor/src/job.ts";
 import { root } from "../deploy/platform/configs.ts";
 import { startLocal } from "../deploy/platform/local.ts";
-import { ADMIN, MAILBOX, PORT, SITE, STUDIO, gameUrl } from "./env.ts";
+import { ADMIN, MAILBOX, PORT, SETTINGS } from "./env.ts";
 
 const folder = path.join(root, ".data-e2e");
 await rm(folder, { recursive: true, force: true, maxRetries: 5 });
@@ -28,7 +28,7 @@ async function prepare(state: string) {
 
 const { origin } = await startLocal({
   folder, port: PORT, sites: true, ready: prepare,
-  settings: { SITE_ORIGIN: SITE, STUDIO_ORIGIN: STUDIO, GAMES_ORIGIN_TEMPLATE: gameUrl("{id}"), MAILBOX_URL: MAILBOX },
+  settings: { ...SETTINGS, MAILBOX_URL: MAILBOX },
 });
 
 const inbox: { to: string; subject: string; text: string }[] = [];

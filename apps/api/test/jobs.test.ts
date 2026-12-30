@@ -99,7 +99,7 @@ test("the queue is only open to the processor", async () => {
   expect((await visitor.call("POST", "/v1/jobs/own-games", { list: [], worker: "me" }, { authorization: "Bearer " })).status).toBe(404);
 });
 
-test("uploads have limits", async () => {
+test("uploads have limits", { timeout: 15_000 }, async () => {
   const ask = (bytes: number) => dev.post(`/v1/studio/games/${game}/versions`, { bytes });
   expect((await ask(21 * 1024 ** 2)).json.error.message).toContain("20 MB");
   // Announced and sent have to be the same size.
@@ -181,7 +181,7 @@ test("the night counts plays per day and removes what nobody needs", async () =>
   expect(await files(old[0]!)).toEqual([]);
   expect((await files(old[1]!)).length).toBeGreaterThan(0);
 
-  const stats = (await dev.get(`/v1/studio/games/${game}/stats`)).json;
+  const stats = (await dev.get(`/v1/studio/games/${game}?numbers=1`)).json.stats;
   expect(stats.total).toEqual({ plays: 3, loaded: 2, mobile: 1, medianSeconds: 20, loadMs: null });
   expect(stats.days).toHaveLength(28);
   expect(stats.days.at(-2).plays).toBe(3);

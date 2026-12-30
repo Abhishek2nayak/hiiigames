@@ -13,12 +13,12 @@ Phase 0, 1, aur Phase 2 aur 3 ka bada hissa code mein hai aur local par chalta h
 | Redis + BullMQ | Upload ki line D1 database mein hai. `apps/processor` tumhare computer par ek-ek karke check karta hai |
 | PostgreSQL, Fastify | Cloudflare D1 (SQLite) aur Workers, Hono ke saath |
 | Password se login | Players ko email ka code ya Google. Team password se sign in karti hai, saath mein authenticator app |
-| Alag `admin/` app | Studio ke andar Review page. Public Studio mein `ADMIN_ENABLED` band rakhna hai |
+| Admin panel Cloudflare Access ke peeche | Alag app aur alag address (`apps/admin`), role aur two-step sign-in ke saath. Access abhi nahi |
 | Admin ke liye passkey | Authenticator app ka code |
 | Studio mein team members | Ek studio, ek owner |
 | Files R2 mein | Ho gaya. Teen alag private buckets: quarantine, delivery, backups |
 | Upload par malware scan aur automatic browser test | Dus automatic checks, Microsoft Defender ya ClamAV, insaan ka review aur isolation. Browser test nahi bana |
-| Hosting | Chaar Workers: `hiii-web`, `hiii-studio`, `hiii-api`, `hiii-play` |
+| Hosting | Paanch Workers: `hiii-web`, `hiii-studio`, `hiii-admin`, `hiii-api`, `hiii-play` |
 | Design | Gali aur train wali theme hata di. Ab glossy, rang-birangi bowling theme: teen "i" teen pins hain. Global audience ke liye |
 | Ads aur payouts | Nahi bane. SDK ke ad calls "koi ad nahi" jawab dete hain |
 

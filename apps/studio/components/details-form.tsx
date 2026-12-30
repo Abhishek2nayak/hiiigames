@@ -2,7 +2,7 @@ import { Field, Problem } from "@hiii/ui/form";
 import { useAction } from "@hiii/ui/hooks";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { CATEGORIES, type Details } from "@/lib/types";
+import { CATEGORIES, type Details } from "@hiii/ui/games";
 
 export function DetailsForm({ initial, action, onSave, locked = false }: { initial: Details; action: string; onSave: (details: Omit<Details, "cover">) => Promise<unknown>; locked?: boolean }) {
   const { busy, error, run } = useAction();

@@ -11,6 +11,8 @@ export class ApiError extends Error {
 
 export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown; keepalive?: boolean; headers?: Record<string, string> } = {}): Promise<T> {
   const { method = options.body === undefined ? "GET" : "POST", body, keepalive = false, headers = {} } = options;
+  // Signing in or out, and every other change of the account.
+  if (method !== "GET" && path.startsWith("/auth/")) forget();
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -23,6 +25,7 @@ export async function api<T = unknown>(path: string, options: { method?: string;
   }
   const json = await response.json().catch(() => null);
   if (response.ok) return json as T;
+  if (response.status === 401) forget();
   // Our own routes nest the error. Better Auth puts it at the top level.
   const error = json?.error ?? json;
   throw new ApiError(response.status, error?.code ?? "unknown", error?.message ?? "Something went wrong. Try again");
@@ -31,7 +34,24 @@ export async function api<T = unknown>(path: string, options: { method?: string;
 export type Role = "player" | "viewer" | "reviewer" | "admin";
 export type User = { id: string; name: string; email: string; role: Role; twoFactorEnabled: boolean };
 
-export const getUser = async () => (await api<{ user: User } | null>("/auth/get-session"))?.user ?? null;
+/** Who is signed in, kept in this browser for a few minutes: asking again on every page would use up the free requests of the day. It only decides what is shown. */
+const KEPT = "hiii:me", KEEP_MS = 5 * 60_000;
+function forget() {
+  try { localStorage.removeItem(KEPT); } catch { /* Not every browser allows storage. */ }
+}
+export async function getUser(): Promise<User | null> {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEPT) ?? "null") as { at: number; user: User | null } | null;
+    const age = Date.now() - (kept?.at ?? 0);
+    if (kept && age >= 0 && age < KEEP_MS) return kept.user;
+  } catch { /* Ask instead. */ }
+  forget();
+  const user = (await api<{ user: User } | null>("/auth/get-session"))?.user ?? null;
+  try {
+    localStorage.setItem(KEPT, JSON.stringify({ at: Date.now(), user: user && { id: user.id, name: user.name, email: user.email, role: user.role, twoFactorEnabled: user.twoFactorEnabled } }));
+  } catch { /* As above. */ }
+  return user;
+}
 
 /** Only paths on this site, so a link cannot send people elsewhere after they sign in. */
 export function safePath(value: string | null | undefined): string {

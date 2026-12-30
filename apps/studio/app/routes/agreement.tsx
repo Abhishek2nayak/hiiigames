@@ -1,3 +1,4 @@
+import { Head } from "@/components/head";
 
 const parts: [string, string][] = [
   ["Your game stays yours", "You keep every right to your game. You give hiiigames a non-exclusive permission to store it, show it to players on hiiigames, and use its name and images to tell people about it."],
@@ -12,7 +13,7 @@ const parts: [string, string][] = [
 export default function AgreementPage() {
   return (
     <article className="panel mx-auto my-8 max-w-2xl sm:p-10 text-soft">
-      <title>Developer agreement | hiiigames Studio</title>
+      <Head title="Developer agreement | hiiigames Studio" path="/agreement" description="What you and hiiigames agree to when you publish a game. Non-exclusive, and the game stays yours." />
       <h1 className="poster text-5xl text-text">Developer agreement</h1>
       <p className="mt-5 rounded-control bg-sun px-4 py-3 font-medium text-ink">Draft. A lawyer has not checked this text yet.</p>
       {parts.map(([title, text]) => <section key={title} className="mt-6"><h2 className="text-xl text-text">{title}</h2><p className="mt-1">{text}</p></section>)}

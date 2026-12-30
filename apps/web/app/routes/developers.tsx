@@ -27,7 +27,7 @@ export default function DevelopersPage() {
       <Head title="Publish your browser game" path="/developers" description="Upload a ZIP, test it on your phone, and get a review from a person. Non-exclusive, and the rights stay yours." />
       <Band title="Put your game in front of players" color="#b4ea3f" art={<Picture name="developers" toy="box" className="size-28 max-sm:hidden sm:size-64" />}
         note="Upload a ZIP, test it in private, and a person reviews it. Free, non-exclusive, and yours to take down.">
-        <div className="mt-6 flex flex-wrap gap-3"><a href={studio} className="btn btn-primary btn-large">Open the Studio</a><a href="#sdk" className="btn btn-large">Read the SDK</a></div>
+        <div className="mt-6 flex flex-wrap gap-3"><a href={studio} className="btn btn-primary btn-large">Open the Studio</a><a href={`${studio}/docs`} className="btn btn-large">Read the docs</a></div>
       </Band>
       <div className="mx-auto max-w-[1520px] px-4 sm:px-8">
         <section className="mt-12">
@@ -47,27 +47,9 @@ export default function DevelopersPage() {
             {promises.map(([title, text]) => <div key={title}><dt className="font-display text-xl">{title}</dt><dd className="mt-1 text-soft">{text}</dd></div>)}
           </dl>
         </section>
-        <section id="sdk" className="mt-16 rounded-card bg-card p-6 sm:p-10">
-          <h2 className="text-2xl sm:text-3xl">The SDK</h2>
-          <p className="mt-3 max-w-prose text-lg leading-7">Add one script tag. We serve the file, so there is nothing to put in your ZIP. Opened on your own computer without it, guard your calls with <code className="font-mono text-[15px] text-sun">window.Hiii</code>.</p>
-          <pre className="mt-6 overflow-x-auto rounded-[20px] bg-black/30 p-5 font-mono text-sm leading-7"><code>{`<script src="/_hiii/sdk/v1.js"></script>
-
-await Hiii.init();                      // your game has loaded
-Hiii.gameplayStart();                   // the player is playing
-Hiii.gameplayStop();                    // menu, pause or game over
-
-await Hiii.storage.set("level", 7);     // any JSON, 200 KB in total
-await Hiii.storage.get("level");        // null when nothing is saved
-
-await Hiii.ads.interstitial();          // between levels
-const { rewarded } = await Hiii.ads.rewarded();`}</code></pre>
-          <ul className="mt-6 max-w-prose list-disc space-y-2 pl-5">
-            <li>Saves stay on the device for guests and move to the account of players who sign in.</li>
-            <li>Ad calls always answer. Until ads run, they answer that none was shown.</li>
-            <li>Requests to other websites are blocked, so put every file in the ZIP. Use relative paths.</li>
-            <li>Engine builds that need browser threads do not work yet. Export without threads.</li>
-          </ul>
-          <p className="mt-6"><Link to="/rules" className="font-semibold text-sun underline underline-offset-4">Read the content rules</Link></p>
+        <section className="mt-16 flex flex-wrap items-center justify-between gap-6 rounded-card bg-card p-6 sm:p-10">
+          <div><h2 className="text-2xl sm:text-3xl">Before you upload</h2><p className="mt-2 max-w-prose text-soft">The docs have the SDK, export settings for each engine and a complete example game. The <Link to="/rules" className="font-semibold text-sun underline underline-offset-4">content rules</Link> say what fits here.</p></div>
+          <a href={`${studio}/docs`} className="btn btn-primary btn-large">Read the docs</a>
         </section>
       </div>
     </>

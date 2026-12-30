@@ -9,7 +9,7 @@ export default function PrivacyPage() {
       <Head title="Privacy" path="/privacy" />
       <h2>When you play without an account</h2>
       <p>Your browser keeps your saves and the list of games you played. We record that a game was played, for how long, how fast it opened, and whether it was on a touch screen. That record has no name, address or identifier of you in it.</p>
-      <p>We also count visits: how many there are each day, from which country, and how many on a touch screen. Your browser remembers when you were last here, so the same visit is not counted twice. We only keep the totals.</p>
+      <p>We also count visits: how many there are each day, from which country, and how many on a touch screen. Your browser remembers when you were last here, so the same visit is not counted twice, and for five minutes who is signed in, so pages open faster. We only keep the totals.</p>
       <h2>When you create an account</h2>
       <ul>
         <li>Your name and email address. You sign in with a code we email you, or with Google. Only our own team has passwords, and we store those in a form nobody can read</li>

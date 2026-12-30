@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { cover, totp, zip } from "../apps/api/test/things.ts";
-import { ADMIN, gameUrl, mails, SITE, STUDIO } from "./env.ts";
+import { readFileSync } from "node:fs";
+import { ADMIN, ADMIN_SITE, gameUrl, mails, SITE, STUDIO } from "./env.ts";
+
+/** The example from the docs. It has to pass the check, and to work. */
+const starter = readFileSync("apps/studio/content/starter.html", "utf8");
 
 /** Set SHOTS to a folder to get pictures of the Studio. */
 const shot = async (page: Page, name: string) => {
@@ -14,8 +18,9 @@ async function useCode(page: Page, origin: string, email: string, button: string
   await expect.poll(async () => (await mails(email)).length).toBe(before + 1);
   await page.getByLabel("Code").fill((await mails(email)).at(-1)!.slice(0, 6));
   await page.getByRole("button", { name: button }).click();
-  await page.waitForURL(`${origin}/`);
+  await page.waitForURL(home(origin));
 }
+const home = (origin: string) => (origin === STUDIO ? `${STUDIO}/games` : `${origin}/`);
 async function signUp(page: Page, origin: string, email: string) {
   await page.goto(`${origin}/signin?new`);
   await page.getByLabel("Email").fill(email);
@@ -25,12 +30,12 @@ async function signUp(page: Page, origin: string, email: string) {
 }
 async function signIn(page: Page, origin: string, email: string) {
   await page.goto(`${origin}/signin`);
-  if (origin === STUDIO) await page.getByRole("button", { name: "No password? Get a code by email" }).click();
+  if (origin !== SITE) await page.getByRole("button", { name: "No password? Get a code by email" }).click();
   await page.getByLabel("Email").fill(email);
   await useCode(page, origin, email, "Sign in");
 }
-async function turnOnTwoStep(page: Page) {
-  await page.goto(`${STUDIO}/account`);
+async function turnOnTwoStep(page: Page, origin: string) {
+  await page.goto(`${origin}/account`);
   await page.getByRole("button", { name: "Set up" }).click();
   const secret = (await page.getByText(/^[A-Z2-7]{16,}=*$/).textContent())!;
   await page.getByLabel("Code from the app").fill(totp(secret));
@@ -47,7 +52,7 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await developer.getByLabel("Studio name").fill("Ravi Games");
   await developer.getByRole("checkbox").check();
   await developer.getByRole("button", { name: "Create studio" }).click();
-  await turnOnTwoStep(developer);
+  await turnOnTwoStep(developer, STUDIO);
 
   await developer.getByRole("link", { name: "New game" }).click();
   await developer.getByLabel("Title").fill("Mango Drop");
@@ -60,11 +65,28 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await send({ "readme.txt": "no game here" }, "Create and upload");
   await expect(developer.getByText("Check failed")).toBeVisible(checked);
 
-  await send({ "index.html": '<!doctype html><script src="/_hiii/sdk/v1.js"></script><h1>Mangoes</h1><script src="game.js"></script>', "game.js": "Hiii.init();" }, "Upload");
+  await developer.getByRole("tab", { name: "Versions" }).click();
+  await send({ "index.html": starter }, "Upload");
   await expect(developer.getByText("Ready to submit")).toBeVisible(checked);
   await developer.getByRole("button", { name: "Play preview" }).click();
   await developer.getByRole("button", { name: "Play Mango Drop" }).click();
-  await expect(developer.frameLocator("iframe").getByRole("heading", { name: "Mangoes" })).toBeVisible();
+  await expect(developer.frameLocator("iframe").getByRole("heading", { name: "Catch the ball" })).toBeVisible();
+  // The preview shows what the game says, and changing the screen does not start it again.
+  const calls = developer.getByRole("list", { name: "Calls to the SDK" });
+  await expect(calls.getByText("init()")).toBeVisible();
+  await expect(developer.getByText(/^Loading/)).toBeHidden();
+  await developer.getByRole("button", { name: "Phone", exact: true }).click();
+  // With the real mouse: the phone is drawn smaller, and Playwright does not know that when it aims inside of a frame.
+  await expect(async () => {
+    const box = (await developer.locator("iframe").boundingBox())!;
+    await developer.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 40);
+    await expect(calls.getByText("gameplayStart()")).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await expect(calls.getByText("gameplayStart()")).toBeVisible();
+  await expect(calls.getByText("init()")).toHaveCount(1);
+  // Nobody moves the paddle for long, so the round ends.
+  await expect(calls.getByText("gameplayStop()")).toBeVisible({ timeout: 20_000 });
+  await shot(developer, "studio-preview");
   await developer.getByRole("button", { name: "Close" }).click();
   await expect(developer.locator("iframe")).toHaveCount(0);
 
@@ -81,17 +103,24 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await shot(developer, "studio-details");
   await developer.getByRole("tab", { name: "Versions" }).click();
   await shot(developer, "studio-versions");
+  await developer.getByRole("tab", { name: "Overview" }).click();
+  await shot(developer, "studio-overview");
   await developer.getByRole("button", { name: "Send for review" }).click();
-  await expect(developer.getByText("In review")).toBeVisible();
+  await expect(developer.getByText("In review").first()).toBeVisible();
 
-  // Not public yet, and a developer cannot open the review page.
+  // Not public yet, and a developer has no way into the pages of the team.
   expect((await developer.request.get(`${SITE}/game/mango-drop`)).status()).toBe(404);
   await developer.goto(`${STUDIO}/review`);
-  await expect(developer.getByText("Your account has no access to this page.")).toBeVisible();
+  await expect(developer.getByRole("heading", { name: "This page isn't here" })).toBeVisible();
+  const curious = await (await browser.newContext()).newPage();
+  await curious.goto(`${ADMIN_SITE}/review`);
+  await expect(curious.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(curious.getByText("Create account")).toHaveCount(0);
+  await shot(curious, "team-signin");
 
   const reviewer = await (await browser.newContext()).newPage();
-  await signIn(reviewer, STUDIO, ADMIN);
-  await turnOnTwoStep(reviewer);
+  await signIn(reviewer, ADMIN_SITE, ADMIN);
+  await turnOnTwoStep(reviewer, ADMIN_SITE);
   await reviewer.getByRole("link", { name: "Review" }).click();
   await expect(reviewer.getByText("Waiting for review: 1")).toBeVisible();
   await shot(reviewer, "studio-review");
@@ -107,7 +136,7 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await player.getByRole("button", { name: "Favourite" }).click();
   await expect(player.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "true");
   await player.getByRole("button", { name: "Play Mango Drop" }).click();
-  await expect(player.frameLocator("iframe").getByRole("heading", { name: "Mangoes" })).toBeVisible();
+  await expect(player.frameLocator("iframe").getByRole("heading", { name: "Catch the ball" })).toBeVisible();
   await player.getByRole("button", { name: "Report a problem" }).click();
   await player.getByRole("button", { name: "Send report" }).click();
   await expect(player.getByRole("heading", { name: "Report sent" })).toBeVisible();
@@ -115,7 +144,7 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await expect(player.getByRole("link", { name: /Mango Drop/ })).toHaveCount(2);
 
   // The play is in the developer's numbers.
-  await developer.goto(STUDIO);
+  await developer.goto(`${STUDIO}/games`);
   await shot(developer, "studio-games");
   await developer.getByRole("link", { name: /Mango Drop/ }).click();
   await developer.getByRole("tab", { name: "Numbers" }).click();
@@ -125,6 +154,20 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await developer.getByRole("tab", { name: "Versions" }).click();
   await shot(developer, "studio-mobile");
   expect(await developer.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  // Only the text changes: no new ZIP, and the reviewer sees the old and the new one.
+  await developer.setViewportSize({ width: 1280, height: 800 });
+  await developer.getByRole("tab", { name: "Store page" }).click();
+  await developer.getByLabel("One line about it").fill("Catch them all before they land");
+  await developer.getByRole("button", { name: "Save", exact: true }).click();
+  await developer.getByRole("button", { name: "Send only the store page" }).click();
+  await expect(developer.getByText("A person is reading your new store page.")).toBeVisible();
+  await reviewer.reload();
+  await expect(reviewer.getByText("Changed store pages: 1")).toBeVisible();
+  await expect(reviewer.getByText("Catch the falling mangoes")).toBeVisible();
+  await shot(reviewer, "team-page-changes");
+  await reviewer.getByRole("button", { name: "Approve the page" }).click();
+  await expect(reviewer.getByText("Changed store pages: 1")).toHaveCount(0);
 
   await player.goto(`${SITE}/copyright?game=mango-drop`);
   await player.getByLabel("What was copied").fill("The mango drawings are mine.\nSee https://asha.example/mangoes");
@@ -160,22 +203,26 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
   await expect(reviewer.getByText("Visitors per day, last 28 days")).toBeVisible();
   await shot(reviewer, "team-visitors");
   await reviewer.setViewportSize({ width: 390, height: 800 });
-  for (const path of ["/admin", "/admin/games", "/admin/team"]) {
-    await reviewer.goto(`${STUDIO}${path}`);
+  for (const path of ["/", "/games", "/review", "/team"]) {
+    await reviewer.goto(`${ADMIN_SITE}${path}`);
     await expect(reviewer.locator("main h1")).toBeVisible();
     await shot(reviewer, `team-phone${path.replaceAll("/", "-")}`);
     expect(await reviewer.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
   }
   await reviewer.setViewportSize({ width: 1280, height: 800 });
+  // A player's account can sign in there, and finds nothing.
+  await signIn(curious, ADMIN_SITE, "player@example.com");
+  await expect(curious.getByRole("heading", { name: "This is for the team" })).toBeVisible();
+  expect(await curious.evaluate(async () => (await fetch("/api/v1/admin/numbers")).status)).toBe(404);
   await reviewer.getByLabel("Email").fill("ravi@example.com");
   await reviewer.getByRole("combobox", { name: "Role", exact: true }).selectOption("viewer");
   await reviewer.getByRole("button", { name: "Add" }).click();
   await expect(reviewer.getByText("ravi@example.com")).toBeVisible();
   await shot(reviewer, "team-people");
-  await developer.setViewportSize({ width: 1280, height: 800 });
-  await developer.goto(`${STUDIO}/admin`);
-  await expect(developer.getByRole("heading", { name: "Visitors", exact: true })).toBeVisible();
-  await expect(developer.getByRole("link", { name: "Review" })).toHaveCount(0);
+  // In the Studio nothing changes for them, whatever role they have.
+  await developer.reload();
+  await expect(developer.getByRole("link", { name: "New game" })).toBeVisible();
+  await expect(developer.getByRole("link", { name: "Visitors" })).toHaveCount(0);
 
   const page = await player.context().newPage();
   // The games Worker remembers what is live for up to 30 seconds.
@@ -198,8 +245,8 @@ test("signing in without an account leads to making one", async ({ page }) => {
 
 test("somebody of the team sets a password, and uses it instead of a code", async ({ page }) => {
   const email = "team@example.com", password = "a-long-new-password";
-  await signUp(page, STUDIO, email);
-  await page.goto(`${STUDIO}/account`);
+  await signUp(page, ADMIN_SITE, email);
+  await page.goto(`${ADMIN_SITE}/account`);
   await page.getByRole("button", { name: "Set a password" }).click();
   await expect(page.getByText("The link is on its way")).toBeVisible();
   await expect.poll(async () => (await mails(email)).at(-1)).toContain("Set a new password");
@@ -214,8 +261,7 @@ test("somebody of the team sets a password, and uses it instead of a code", asyn
   await shot(page, "password-signin");
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL(`${STUDIO}/`);
-  await page.goto(`${STUDIO}/admin`);
+  await page.waitForURL(`${ADMIN_SITE}/`);
   await expect(page.getByText("One step left")).toBeVisible();
   // On the player site, the same account is asked for its password as well.
   await page.goto(`${SITE}/signin`);

@@ -130,6 +130,10 @@ export const games = sqliteTable(
     draft: json("draft").$type<GameDetails>().notNull(),
     /** What players see. Only a review copies `draft` here, so a live page cannot be changed unseen. */
     published: json("published").$type<GameDetails>(),
+    /** Set while a changed store page of a live game waits for a reviewer, without a new version. */
+    detailsSubmittedAt: time("details_submitted_at"),
+    /** Why the last change of the store page was not accepted. */
+    detailsNote: text("details_note"),
     liveVersionId: text("live_version_id"),
     /** Set together with a change of status or version, until the games Worker's own record says the same. */
     releasePending: boolean("release_pending").notNull().default(false),

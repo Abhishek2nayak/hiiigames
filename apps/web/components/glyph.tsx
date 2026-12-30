@@ -1,7 +1,7 @@
 import { CarFront, CaseSensitive, Code, Gamepad2, Heart, House, Joystick, type LucideIcon, Puzzle, Smile, Sparkles, Swords, Trophy, Volleyball, Zap } from "lucide-react";
 
 const GLYPHS: Record<string, [LucideIcon, string]> = {
-  home: [House, "#3d7dff"], latest: [Sparkles, "#a35bff"], most: [Trophy, "#ffb01f"], all: [Gamepad2, "#12b8a6"], library: [Heart, "#ff4d7d"], developers: [Code, "#6b7894"],
+  home: [House, "#3d7dff"], latest: [Sparkles, "#16b8d9"], most: [Trophy, "#ffb01f"], all: [Gamepad2, "#12b8a6"], library: [Heart, "#ff4d7d"], developers: [Code, "#6b7894"],
   action: [Zap, "#ff6437"], arcade: [Joystick, "#16a9ee"], puzzle: [Puzzle, "#f2a516"], word: [CaseSensitive, "#17b98a"],
   sports: [Volleyball, "#6cb924"], strategy: [Swords, "#5b7cff"], racing: [CarFront, "#f0503f"], casual: [Smile, "#f25fa0"],
 };

@@ -1,65 +1,53 @@
-import type { User } from "@hiii/ui/client";
-import { useUser } from "@hiii/ui/hooks";
+import { Backdrop } from "@hiii/ui/backdrop";
+import { Brand, Desk, FrontDoor } from "@hiii/ui/desk";
 import { Wordmark } from "@hiii/ui/trio";
-import { BookOpen, ChartColumn, ClipboardCheck, ExternalLink, Gamepad2, LibraryBig, type LucideIcon, Plus, UserRound, UsersRound } from "lucide-react";
-import { createContext, type ReactNode, useContext, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { BookOpen, ExternalLink, Gamepad2, Plus, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router";
+import { useSettings } from "@/lib/settings";
 
-import { Backdrop } from "./backdrop";
+const LINKS = [
+  { to: "/games", label: "Games", icon: Gamepad2, also: /^\/games\/(?!new)/ }, { to: "/games/new", label: "New game", icon: Plus }, { to: "/account", label: "Account", icon: UserRound },
+];
 
-const Me = createContext<User | null>(null);
-/** The signed-in person. Only used inside pages that need an account. */
-export const useMe = () => useContext(Me)!;
-
-const PUBLIC = ["/signin", "/agreement"];
-
-export function Shell({ siteOrigin, reviews, children }: { siteOrigin: string; reviews: boolean; children: ReactNode }) {
-  const user = useUser();
+export function Shell({ children }: { children: ReactNode }) {
+  const { siteOrigin } = useSettings();
   const path = useLocation().pathname;
-  const navigate = useNavigate();
-  const open = PUBLIC.includes(path);
-  useEffect(() => {
-    if (user === null && !open) navigate(`/signin?next=${encodeURIComponent(path)}`, { replace: true });
-  }, [user, open, path, navigate]);
-
-  // On a phone the links are one long row, and the current one can be outside of it.
-  useEffect(() => {
-    // The braces matter: Chrome gives back a promise here, and React would take it for a clean-up.
-    void document.querySelector("nav a[aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" });
-  }, [path, user]);
-
-  const brand = <Link to="/" className="flex items-center gap-2.5" aria-label="hiiigames Studio"><Wordmark /><span className="-skew-x-12 bg-sun px-2.5 py-0.5 text-sm font-bold text-ink">Studio</span></Link>;
-  if (open) return <div className="px-4 pt-6 sm:px-8"><Backdrop /><div className="mx-auto flex max-w-[1240px] max-lg:justify-center">{brand}</div><main>{children}</main></div>;
-  if (!user) return null;
-
-  const items: [string, string, LucideIcon][] = [["/", "Games", Gamepad2], ["/games/new", "New game", Plus], ["/account", "Account", UserRound]];
-  const team: typeof items = [];
-  if (reviews && user.role !== "player") {
-    team.push(["/admin", "Visitors", ChartColumn], ["/admin/games", "All games", LibraryBig]);
-    if (user.role !== "viewer") team.push(["/review", "Review", ClipboardCheck]);
-    if (user.role === "admin") team.push(["/admin/team", "Team", UsersRound]);
+  if (path === "/signin") return <FrontDoor name="Studio">{children}</FrontDoor>;
+  if (/^\/(games|account)(\/|$)/.test(path)) {
+    return <Desk name="Studio" home="/games" links={() => LINKS} help={[{ to: "/docs", label: "Docs", icon: BookOpen }, { to: siteOrigin, label: "Player site", icon: ExternalLink, away: true }]}>{children}</Desk>;
   }
-  const row = "flex h-12 shrink-0 items-center gap-2.5 rounded-[15px] px-3 md:gap-3 md:px-4 font-semibold transition-[background-color,transform] duration-200 active:scale-[0.97]";
+  return <Public>{children}</Public>;
+}
 
+/** Around the pages that everybody can read. They ask our API for nothing, not even who is signed in. */
+function Public({ children }: { children: ReactNode }) {
+  const { siteOrigin, contact } = useSettings();
+  const path = useLocation().pathname;
+  const quiet = "rounded-[13px] px-3 py-2.5 font-semibold text-soft transition-colors hover:bg-white/10 hover:text-white";
   return (
-    <Me value={user}>
+    <>
       <Backdrop />
-      <div className="md:grid md:min-h-svh md:grid-cols-[272px_1fr]">
-        <aside className="z-20 bg-[#0d0f1a]/85 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur-2xl max-md:sticky max-md:top-0 max-md:rounded-b-[24px] max-md:px-3 max-md:pt-4 md:sticky md:top-4 md:m-4 md:mr-0 md:flex md:h-[calc(100svh-32px)] md:flex-col md:rounded-[28px] md:p-4">
-          <div className="px-2">{brand}</div>
-          <nav aria-label="Studio" className="scroll-row mt-3 flex gap-1 max-md:pb-3 md:mt-6 md:flex-col">
-            {[...items, ...team].map(([href, label, Icon]) => {
-              const active = path === href || (href === "/" && /^\/games\/(?!new)/.test(path));
-              return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={`${row} ${href === team[0]?.[0] ? "max-md:ml-4 md:mt-5" : ""} ${active ? "bg-sun text-ink" : "text-soft hover:bg-white/10 hover:text-white"}`}><Icon size={20} strokeWidth={2.25} aria-hidden />{label}</Link>;
-            })}
+      <header className="sticky top-0 z-30 bg-[#07080f]/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-18 max-w-[1320px] items-center gap-2 px-4 sm:px-8">
+          <Brand name="Studio" />
+          <nav aria-label="Studio" className="ml-auto flex items-center gap-1">
+            <Link to="/docs" aria-current={path.startsWith("/docs") ? "page" : undefined} className={`${quiet} max-sm:hidden aria-[current]:text-white`}>Docs</Link>
+            <a href={siteOrigin} className={`${quiet} max-sm:hidden`}>Player site</a>
+            <Link to="/games" className="btn btn-primary btn-small ml-2">Open Studio</Link>
           </nav>
-          <nav aria-label="Help" className="mt-auto flex-col gap-1 max-md:hidden md:flex">
-            <a href={`${siteOrigin}/developers#sdk`} className={`${row} text-soft hover:bg-white/10 hover:text-white`}><BookOpen size={20} strokeWidth={2.25} aria-hidden />SDK</a>
-            <a href={siteOrigin} className={`${row} text-soft hover:bg-white/10 hover:text-white`}><ExternalLink size={20} strokeWidth={2.25} aria-hidden />Player site</a>
+        </div>
+      </header>
+      <main>{children}</main>
+      <footer className="mt-24 border-t border-white/10 bg-[#07080f]/80">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-start justify-between gap-8 px-4 py-10 sm:px-8">
+          <div><Wordmark /><p className="mt-2 text-soft">Free games in the browser, from people who make them.</p></div>
+          <nav aria-label="More" className="flex flex-wrap gap-x-8 gap-y-3 text-soft [&_a:hover]:text-white">
+            <Link to="/docs">Docs</Link><Link to="/agreement">Developer agreement</Link><a href={`${siteOrigin}/rules`}>Content rules</a><a href={`${siteOrigin}/copyright`}>Copyright</a><a href={`${siteOrigin}/privacy`}>Privacy</a>
+            {contact && <a href={`mailto:${contact}`}>Contact</a>}
           </nav>
-        </aside>
-        <main className="min-w-0 px-3 py-8 sm:px-8"><div className="mx-auto max-w-[1200px]">{children}</div></main>
-      </div>
-    </Me>
+        </div>
+      </footer>
+    </>
   );
 }

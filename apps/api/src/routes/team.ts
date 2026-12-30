@@ -29,7 +29,7 @@ export function teamRoutes(app: Hono, ctx: Context) {
       db.select({ day: dayOf(users.createdAt), accounts: sql<number>`count(*)` }).from(users).where(gte(users.createdAt, new Date(today - (DAYS - 1) * DAY))).groupBy(sql`1`),
       db.select({
         accounts: sql<number>`count(*)`, live: sql<number>`(select count(*) from games where status = 'live')`,
-        checks: sql<number>`(select count(*) from ${jobs})`, reviews: sql<number>`(select count(*) from game_versions where status = 'in_review')`,
+        checks: sql<number>`(select count(*) from ${jobs})`, reviews: sql<number>`(select count(*) from game_versions where status = 'in_review') + (select count(*) from games where details_submitted_at is not null)`,
         reports: sql<number>`(select count(*) from ${reports} where resolved_at is null)`, claims: sql<number>`(select count(*) from ${takedowns} where decided_at is null)`,
       }).from(users),
     ]);
@@ -107,7 +107,7 @@ export function teamRoutes(app: Hono, ctx: Context) {
       later(c, sendEmail(email, {
         subject: "You are on the hiiigames team",
         text: [`${admin.name} added you as ${role === "admin" ? "an admin" : `a ${role}`}. ${member ? "Sign in" : "Create an account with this email address"}, then set a password and turn on two-step sign-in on your account page.`],
-        button: { label: "Open the team pages", url: `${config.studioOrigin}/admin` },
+        button: { label: "Open the team pages", url: `${config.adminOrigin}/${member ? "signin" : "signin?new"}` },
       }).catch((error) => ctx.alert("An email to a new team member", error)));
     }
     return c.json({ people: await people() });

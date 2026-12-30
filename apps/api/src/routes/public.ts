@@ -160,7 +160,7 @@ export function publicRoutes(app: Hono, ctx: Context) {
     later(c, notify(ctx, "reviewers", {
       subject: `Copyright claim: ${title}`,
       text: [`${claim.name} says this game uses their work without permission.`, claim.work],
-      button: { label: "Open the review page", url: `${ctx.config.studioOrigin}/review` },
+      button: { label: "Open the review page", url: `${ctx.config.adminOrigin}/review` },
     }));
     return c.json({ ok: true }, 201);
   });

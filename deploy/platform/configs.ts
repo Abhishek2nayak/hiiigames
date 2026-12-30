@@ -1,4 +1,4 @@
-/** The four Workers of the platform, with the settings of one place where they run. */
+/** The five Workers of the platform, with the settings of one place where they run. */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import ts from "typescript";
+import { adminOrigin, siteOrigins } from "../../apps/processor/src/addresses.ts";
 
 export const root = path.resolve(import.meta.dirname, "../..");
 export const wrangler = path.join(path.dirname(createRequire(path.join(root, "apps/api/package.json")).resolve("wrangler/package.json")), "bin/wrangler.js");
@@ -14,19 +15,21 @@ export const LIVE = path.join(root, ".env.live");
 export const DATABASE = "hiii";
 export const BUCKETS = { quarantine: "hiii-quarantine", delivery: "hiii-delivery", backups: "hiii-backups" };
 export type Settings = Record<string, string>;
-export type Part = "api" | "play" | "web" | "studio";
-const FOLDERS: Record<Part, string> = { api: "apps/api", play: "apps/game-edge", web: "apps/web", studio: "apps/studio" };
+export type Part = "api" | "play" | "web" | "studio" | "admin";
+const FOLDERS: Record<Part, string> = { api: "apps/api", play: "apps/game-edge", web: "apps/web", studio: "apps/studio", admin: "apps/admin" };
+export const PARTS = Object.keys(FOLDERS) as Part[];
 
 /** Shown to anyone who looks at the pages anyway. */
-const PUBLIC = ["SITE_ORIGIN", "STUDIO_ORIGIN", "GAMES_ORIGIN_TEMPLATE", "GOOGLE_CLIENT_ID", "TURNSTILE_SITE_KEY"];
+const PUBLIC = ["SITE_ORIGIN", "STUDIO_ORIGIN", "ADMIN_ORIGIN", "GAMES_ORIGIN_TEMPLATE", "GOOGLE_CLIENT_ID", "TURNSTILE_SITE_KEY"];
 const USES: Record<Part, string[]> = {
   api: [...PUBLIC, "AUTH_SECRET", "INTERNAL_KEY", "PROCESSOR_KEY", "RESEND_API_KEY", "EMAIL_FROM", "GMAIL_USER", "GMAIL_APP_PASSWORD", "GOOGLE_CLIENT_SECRET", "TURNSTILE_SECRET", "ALERT_EMAIL", "CONTACT_EMAIL", "STUDIO_EMAILS", "OWNER_EMAIL", "QUARANTINE_URL", "R2_KEY_ID", "R2_SECRET", "LOCAL", "MAILBOX_URL"],
   play: ["SITE_ORIGINS", "ID_SUFFIX"],
   web: [...PUBLIC, "CONTACT_EMAIL", "INTERNAL_KEY"],
-  studio: [...PUBLIC, "INTERNAL_KEY", "QUARANTINE_URL", "ADMIN_ENABLED"],
+  studio: [...PUBLIC, "INTERNAL_KEY", "QUARANTINE_URL"],
+  admin: [...PUBLIC, "INTERNAL_KEY"],
 };
 /** Everything else goes to Cloudflare as a secret. */
-export const isPublic = (name: string) => [...PUBLIC, "SITE_ORIGINS", "ID_SUFFIX", "ADMIN_ENABLED"].includes(name);
+export const isPublic = (name: string) => [...PUBLIC, "SITE_ORIGINS", "ID_SUFFIX"].includes(name);
 /** The settings one Worker needs, without empty ones. */
 export const settingsFor = (part: Part, settings: Settings) =>
   Object.fromEntries(USES[part].filter((name) => settings[name]).map((name) => [name, settings[name]!]));
@@ -34,7 +37,8 @@ export const settingsFor = (part: Part, settings: Settings) =>
 /** What follows from the addresses. */
 export function complete(settings: Settings): Settings {
   const suffix = /^https?:\/\/\{id\}(-[a-z0-9-]+)\./.exec(settings.GAMES_ORIGIN_TEMPLATE ?? "")?.[1] ?? "";
-  return { ADMIN_ENABLED: "1", ...settings, SITE_ORIGINS: `${settings.SITE_ORIGIN} ${settings.STUDIO_ORIGIN}`, ID_SUFFIX: suffix };
+  const all = { ...settings, ADMIN_ORIGIN: adminOrigin(settings) };
+  return { ...all, SITE_ORIGINS: siteOrigins(all), ID_SUFFIX: suffix };
 }
 
 /** Reads wrangler.jsonc of one part and writes a finished one into `folder`. The paths in it are absolute, so it works from there. */
@@ -60,7 +64,7 @@ export const workersAddresses = (account: string) => ({
 /** What is missing before this can go live, in words. */
 export function problems(settings: Settings) {
   const has = (name: string) => Boolean(settings[name]);
-  const list = ["SITE_ORIGIN", "STUDIO_ORIGIN", "GAMES_ORIGIN_TEMPLATE", "AUTH_SECRET", "INTERNAL_KEY", "PROCESSOR_KEY", "D1_ID"].filter((name) => !has(name)).map((name) => `${name} is missing. pnpm setup:cloudflare fills it in`);
+  const list = ["SITE_ORIGIN", "STUDIO_ORIGIN", "ADMIN_ORIGIN", "GAMES_ORIGIN_TEMPLATE", "AUTH_SECRET", "INTERNAL_KEY", "PROCESSOR_KEY", "D1_ID"].filter((name) => !has(name)).map((name) => `${name} is missing. pnpm setup:cloudflare fills it in`);
   if (!(has("RESEND_API_KEY") && has("EMAIL_FROM")) && !(has("GMAIL_USER") && has("GMAIL_APP_PASSWORD"))) list.push("Nobody can sign in without email. Set GMAIL_USER and GMAIL_APP_PASSWORD, or RESEND_API_KEY and EMAIL_FROM");
   for (const group of [["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET"], ["QUARANTINE_URL", "R2_KEY_ID", "R2_SECRET"]]) {
     if (group.some(has) && !group.every(has)) list.push(`${group.filter((name) => !has(name)).join(" and ")} missing. Set all of ${group.join(", ")}, or none`);

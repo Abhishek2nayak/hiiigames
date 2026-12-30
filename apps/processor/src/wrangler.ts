@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readdir, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { siteOrigins } from "./addresses.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const edge = path.join(root, "apps/game-edge");
@@ -29,7 +30,7 @@ export async function openAddresses(ids: string[]) {
   if (!suffix) return;
   for (const id of ids) {
     await run(["versions", "upload", "--config", path.join(edge, "wrangler.jsonc"), "--preview-alias", id,
-      "--var", `SITE_ORIGINS:${process.env.SITE_ORIGIN} ${process.env.STUDIO_ORIGIN}`, "--var", `ID_SUFFIX:${suffix}`]);
+      "--var", `SITE_ORIGINS:${siteOrigins(process.env)}`, "--var", `ID_SUFFIX:${suffix}`]);
   }
 }
 

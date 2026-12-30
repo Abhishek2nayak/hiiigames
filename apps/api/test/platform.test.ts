@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { games, plays, versions } from "../src/db/schema.ts";
+import { games, playDays, plays, versions } from "../src/db/schema.ts";
 import { nightly } from "../src/tidy.ts";
 import { DETAILS, INDEX, type Server, cover, startServer, totp, zip } from "./helpers.ts";
 
@@ -143,11 +143,11 @@ test("studios cannot see or change each other's games", async () => {
   await other.post("/v1/studio", { name: "Other Games", agree: true });
   const { id } = (await owner.post("/v1/studio/games", { title: "Owned Game" })).json;
   const attempts = await Promise.all([
-    other.get(`/v1/studio/games/${id}`), other.get(`/v1/studio/games/${id}/stats`), other.call("PUT", `/v1/studio/games/${id}`, DETAILS),
+    other.get(`/v1/studio/games/${id}`), other.get(`/v1/studio/games/${id}?numbers=1`), other.post(`/v1/studio/games/${id}/page`), other.call("PUT", `/v1/studio/games/${id}`, DETAILS),
     other.post(`/v1/studio/games/${id}/versions`, { bytes: 10 }), other.post(`/v1/studio/games/${id}/versions/${id}/uploaded`), other.post(`/v1/studio/games/${id}/live`, { versionId: null }),
     other.post(`/v1/studio/games/${id}/withdraw`), other.post(`/v1/studio/games/${id}/submit`, { versionId: id }), other.put(`/v1/studio/games/${id}/cover`, await cover(), { "content-type": "image/png" }),
   ]);
-  expect(attempts.map((a) => a.status)).toEqual(Array(9).fill(404));
+  expect(attempts.map((a) => a.status)).toEqual(Array(10).fill(404));
   expect((await other.get("/v1/admin/overview")).status).toBe(404);
   expect((await s.browser().get("/v1/studio")).status).toBe(401);
 }, 30_000);
@@ -218,3 +218,60 @@ test("the busiest questions use an index", async () => {
   expect(await plan("select id from plays where game_id = 'x' and created_at >= 1")).toMatch(/plays_game_id_created_at/);
   expect(await plan("select game_id, max(created_at) from plays where user_id = 'x' group by game_id")).toMatch(/plays_of_user/);
 });
+
+let pageDev: Awaited<ReturnType<Server["signIn"]>>;
+test("the store page of a live game changes without a new version, after a review", async () => {
+  const [dev, admin] = await Promise.all([s.signIn("page@example.com"), s.admin("admin3@example.com")]);
+  await s.enableTwoFactor(dev);
+  pageDev = dev;
+  await dev.post("/v1/studio", { name: "Page Studio", agree: true });
+  const { id } = (await dev.post("/v1/studio/games", { title: "Page Game" })).json;
+  const page = `/v1/studio/games/${id}`;
+  expect((await dev.post(`${page}/page`)).json.error.code).toBe("not_live");
+  const version = await s.upload(dev, id, zip({ "index.html": INDEX }));
+  await dev.put(page, { ...DETAILS, title: "Page Game" });
+  await dev.put(`${page}/cover`, await cover(), { "content-type": "image/png" });
+  await dev.post(`${page}/submit`, { versionId: version.id });
+  expect((await admin.post(`/v1/admin/versions/${version.id}/decision`, { decision: "approved" })).status).toBe(200);
+  expect((await dev.post(`${page}/page`)).json.error.code).toBe("no_changes");
+
+  const edit = (tagline: string) => dev.put(page, { ...DETAILS, title: "Page Game", tagline });
+  await edit("A better line");
+  expect((await dev.post(`${page}/page`)).status).toBe(200);
+  expect((await edit("Changed while it waits")).status).toBe(409);
+  const waiting = async () => (await admin.get("/v1/admin/overview")).json.pages.find((p: any) => p.id === id);
+  const seen = await waiting();
+  expect(seen).toMatchObject({ details: { tagline: "A better line" }, published: { tagline: DETAILS.tagline } });
+  const decide = (body: object) => admin.post(`/v1/admin/games/${id}/page`, body);
+
+  // Taken back, changed and sent again: what the reviewer saw before no longer counts.
+  await dev.post(`${page}/withdraw`);
+  await edit("Something else entirely");
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await dev.post(`${page}/page`);
+  expect((await decide({ decision: "approved", submittedAt: seen.submittedAt })).status).toBe(409);
+  const { submittedAt } = await waiting();
+  expect((await decide({ decision: "changes_requested", submittedAt, note: "" })).status).toBe(400);
+  expect((await decide({ decision: "changes_requested", submittedAt, note: "Say what the game is about" })).status).toBe(200);
+  expect((await dev.get(page)).json).toMatchObject({ status: "live", pageInReview: false, pageNote: "Say what the game is about", pendingEdits: true });
+
+  await edit("Catch mangoes");
+  await dev.post(`${page}/page`);
+  expect((await decide({ decision: "approved", submittedAt: (await waiting()).submittedAt })).status).toBe(200);
+  expect((await s.browser().get("/v1/games/page-game")).json.tagline).toBe("Catch mangoes");
+  expect((await dev.get(page)).json).toMatchObject({ pendingEdits: false, pageNote: null, publicUrl: expect.stringContaining("/game/page-game") });
+}, 30_000);
+
+test("the first page of the Studio has all its numbers in one answer", async () => {
+  const dev = pageDev;
+  const game = (await dev.get("/v1/studio")).json.games[0];
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000);
+  await s.ctx.db.insert(plays).values([0, 0, 1].map((d) => ({ gameId: game.id, mobile: false, createdAt: ago(d) })));
+  await s.ctx.db.insert(playDays).values([[5, 7], [30, 4]].map(([d, count]) => ({ gameId: game.id, day: ago(d!).toISOString().slice(0, 10), plays: count!, loaded: count!, mobile: 0 })));
+  const { days, before } = (await dev.get("/v1/studio")).json;
+  expect(days).toHaveLength(28);
+  expect([days.at(-1).plays, days.at(-2).plays, days.at(-6).plays, before.plays]).toEqual([2, 1, 7, 4]);
+  // The numbers of one game only come when they are asked for.
+  expect((await dev.get(`/v1/studio/games/${game.id}`)).json.stats).toBeUndefined();
+  expect((await dev.get(`/v1/studio/games/${game.id}?numbers=1`)).json.stats.total.plays).toBe(10);
+}, 30_000);

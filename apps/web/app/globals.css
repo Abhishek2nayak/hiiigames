@@ -39,7 +39,7 @@
 .section-title { font-style: italic; font-weight: 900; font-stretch: 82%; text-transform: uppercase; letter-spacing: -0.02em; font-size: clamp(34px, 4.2vw, 62px); line-height: 0.9; }
 
 /* The search: a ring in the colours of the three pins that keeps turning, and lights up when it is used. */
-.search-ring { background: conic-gradient(from var(--turn), #ff5a2b, #ffc21a, #12b5e5, #7a5cff, #ff5a2b); animation: ring 7s linear infinite; transition: box-shadow 300ms; box-shadow: 0 10px 34px -14px rgb(0 0 0 / 0.8); }
+.search-ring { background: conic-gradient(from var(--turn), #ff5a2b, #ffc21a, #12b5e5, #2f62f0, #12b5e5, #ffc21a, #ff5a2b); animation: ring 7s linear infinite; transition: box-shadow 300ms; box-shadow: 0 10px 34px -14px rgb(0 0 0 / 0.8); }
 .search:focus-within .search-ring { box-shadow: 0 0 0 4px rgb(255 194 26 / 0.22), 0 12px 50px -8px rgb(18 181 229 / 0.6); }
 .search input:focus-visible { outline: none; }
 .idea { animation: idea 420ms var(--ease-out); }
@@ -95,12 +95,12 @@
 .tile[data-big] .tile-frame { padding: 3px; background: conic-gradient(from var(--turn), var(--tint) 0 62%, #fff 78%, var(--tint) 92%); animation: ring 3.2s linear infinite; }
 .tile-face { transition: transform 700ms var(--ease-out); }
 .tile-text { padding: clamp(12px, 5cqi, 26px); }
-.tile-name { font-size: clamp(21px, 12.4cqi, 74px); padding-right: 0.1em; }
+/* --long is above 1 for a long title, which then gets smaller and a second line. */
+.tile-name { font-size: clamp(18px, calc(12.4cqi / var(--long, 1)), 74px); padding: 0 0.12em 0.04em 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tile-line, .tile-play { opacity: 0; transition: opacity 260ms; }
 .tile:not([data-big]) :is(.tile-line, .tile-play) { display: none; }
 .tile[data-big] :is(.tile-line, .tile-play) { opacity: 1; animation: enter 420ms 700ms var(--ease-out) backwards; }
 @container (width < 440px) { .tile .tile-play { display: none; } }
-@container (width < 160px) { .tile .tile-name { white-space: normal; } }
 .tile-shine { background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%); transform: translateX(-100%); animation: shine 900ms 750ms ease-in-out; }
 @keyframes shine { to { transform: translateX(100%); } }
 .tile:focus-visible { outline: none; }

@@ -4,7 +4,7 @@ import { useAction } from "@hiii/ui/hooks";
 import { Toy } from "@hiii/ui/toys";
 import { FileArchive } from "lucide-react";
 import { useState } from "react";
-import { size } from "@/lib/format";
+import { size } from "@hiii/ui/format";
 
 /** The API refuses anything larger. */
 const MAX_BYTES = 20 * 1024 ** 2;

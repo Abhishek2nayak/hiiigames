@@ -97,7 +97,7 @@ export async function startServer(settings: Partial<Config> = {}) {
     return secret;
   }
   async function admin(email = "admin@example.com") {
-    const b = await signIn(email, "Admin");
+    const b = await signIn(email, "Admin", browser(config.adminOrigin));
     await ctx.db.update(users).set({ role: "admin" }).where(eq(users.email, email));
     await enableTwoFactor(b);
     return b;

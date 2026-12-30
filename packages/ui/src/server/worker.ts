@@ -1,17 +1,15 @@
 import { type ServerBuild, createRequestHandler } from "react-router";
-import { allGames, securityHeaders } from "./headers.ts";
+import { allGames, bucketOrigin, securityHeaders } from "./headers.ts";
 
 type Env = { API: { fetch: (request: Request | string, init?: RequestInit) => Promise<Response> } };
 type Execution = { waitUntil(work: Promise<unknown>): void };
 
 const offline = () => Response.json({ error: { code: "offline", message: "Could not reach hiiigames. Try again in a moment" } }, { status: 502, headers: { "Cache-Control": "no-store" } });
 
-/** One of our two sites: its pages, and the way to the API. Cloudflare serves the files in build/client before this is asked. */
+/** One of our sites: its pages, and the way to the API. Cloudflare serves the files in build/client before this is asked. */
 export function site(build: ServerBuild, name: string, /** How long Cloudflare may share a page between visitors. null means never. */ cacheRule: (status: number, path: string) => string | null = () => null) {
   const pages = createRequestHandler(build, "production");
-  // With direct uploads, the Studio sends ZIPs to the bucket itself.
-  const bucket = process.env.QUARANTINE_URL ? [new URL(process.env.QUARANTINE_URL).origin] : [];
-  const headers = Object.entries(securityHeaders({ games: allGames(), connect: bucket }));
+  const headers = Object.entries(securityHeaders({ games: allGames(), connect: bucketOrigin() }));
 
   /** The API emails the team about it. The reason itself is in this Worker's log. */
   const tellApi = (env: Env, path: string) =>

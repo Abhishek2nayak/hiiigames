@@ -9,20 +9,25 @@ let s: Server;
 beforeAll(async () => { s = await startServer({ ownerEmail: "owner@example.com", studioEmails: ["owner@example.com", "asha@example.com", "ben@example.com"] }); });
 afterAll(() => s.stop());
 
-const member = async (email: string) => { const b = await s.signIn(email); await s.enableTwoFactor(b); return b; };
+/** On the team's own site. */
+const member = async (email: string) => { const b = await s.signIn(email, "Member", s.browser(config.adminOrigin)); await s.enableTwoFactor(b); return b; };
 const role = async (email: string) => (await s.ctx.db.query.user.findFirst({ where: eq(user.email, email) }))?.role;
 const PAGES = ["numbers", "games", "overview", "team"];
 const sees = async (b: Awaited<ReturnType<typeof member>>) => Promise.all(PAGES.map(async (page) => (await b.get(`/v1/admin/${page}`)).status));
 
 test("the owner is an admin, the team are reviewers, and everyone sees only what their role allows", { timeout: 30_000 }, async () => {
-  const owner = await s.signIn("owner@example.com");
+  const owner = await s.signIn("owner@example.com", "Owner", s.browser(config.adminOrigin));
   expect((await owner.get("/v1/admin/numbers")).json.error.code).toBe("two_factor_required");
   await s.enableTwoFactor(owner);
   const asha = await member("asha@example.com"), stranger = await member("stranger@example.com");
   expect(await sees(owner)).toEqual([200, 200, 200, 200]);
   expect(await sees(asha)).toEqual([200, 200, 200, 404]);
   expect(await sees(stranger)).toEqual([404, 404, 404, 404]);
-  expect((await s.browser().get("/v1/admin/numbers")).status).toBe(401);
+  expect((await s.browser(config.adminOrigin).get("/v1/admin/numbers")).status).toBe(401);
+  // On the other two sites, the pages do not even ask who is there.
+  for (const origin of [config.studioOrigin, config.siteOrigin]) {
+    expect((await s.browser(origin).get("/v1/admin/numbers")).status).toBe(404);
+  }
 
   const list = (await owner.get("/v1/admin/team")).json.people;
   expect(list).toMatchObject([
@@ -147,4 +152,16 @@ test("visits, plays and the stage of each game reach the team", { timeout: 30_00
   expect(list).toHaveLength(2);
   expect(list.find((g: any) => g.id === game!.id)).toMatchObject({ title: "mango", studio: "Asha", version: { number: 2, status: "in_review" }, reports: 0 });
   expect(list.find((g: any) => g.id === empty!.id).version).toBeNull();
+});
+
+test("somebody who may not open a studio yet can ask for one, and the team gets an email", { timeout: 30_000 }, async () => {
+  const b = await s.signIn("hopeful@example.com");
+  expect((await b.get("/v1/studio")).json).toMatchObject({ studio: null, open: false });
+  const ask = (body: object) => b.post("/v1/studio/request", body);
+  expect((await ask({ link: "javascript:alert(1)", about: "A game about mangoes" })).status).toBe(400);
+  expect((await ask({ link: "https://games.example/mango", about: "A game about mangoes" })).status).toBe(202);
+  await s.settled();
+  expect(s.emails.some((e) => e.text.includes("asks for a studio") && e.text.includes("https://games.example/mango"))).toBe(true);
+  await ask({ link: "https://games.example/mango", about: "A game about mangoes" });
+  expect((await ask({ link: "https://games.example/mango", about: "A game about mangoes" })).status).toBe(429);
 });

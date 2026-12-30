@@ -33,7 +33,7 @@ PROCESSOR_KEY=${secret()}
 # The team, separated by commas. They may open a studio, and become reviewers when they sign up.
 # While everything is on workers.dev, a studio is only for these people
 STUDIO_EMAILS=
-# This account is always an admin. It gives the others their roles, on the Team page of the Studio
+# This account is always an admin. It gives the others their roles, on the Team page of the admin site
 OWNER_EMAIL=
 
 # Email: a Gmail account with an app password. Or, once there is a domain, RESEND_API_KEY and EMAIL_FROM.

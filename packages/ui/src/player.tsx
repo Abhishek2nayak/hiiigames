@@ -1,17 +1,19 @@
-import { connectGame } from "@hiii/sdk/host";
+import { connectGame, type GameEvent } from "@hiii/sdk/host";
 import { Maximize, Play } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Pals, Toy } from "./toys.tsx";
 
-type Saves = NonNullable<Parameters<typeof connectGame>[0]["saves"]>;
+type Host = Parameters<typeof connectGame>[0];
+export type Saves = NonNullable<Host["saves"]>;
+export type ShowAd = Host["showAd"];
 const SLOW_AFTER_MS = 15_000;
 /** Games without our SDK cannot say they are ready, so they are shown a moment after their page loads. */
 const NO_SDK_WAIT_MS = 2500;
 
-export function GamePlayer({ title, origin, poster, intro, saves, onStart, onReady, className = "" }: {
+export function GamePlayer({ title, origin, poster, intro, saves, onStart, onReady, onEvent, showAd, className = "" }: {
   title: string; origin: string; poster: ReactNode; /** Shown above the Play button. */ intro?: ReactNode; saves?: Saves | undefined; onStart?: () => void; /** Called with the time from pressing Play until the game was ready. */
-  onReady?: (ms: number) => void; className?: string;
+  onReady?: (ms: number) => void; /** What the game tells us through the SDK. */ onEvent?: (event: GameEvent) => void; showAd?: ShowAd; className?: string;
 }) {
   const [started, setStarted] = useState(false);
   const [status, setStatus] = useState<"loading" | "slow" | "ready">("loading");
@@ -19,8 +21,8 @@ export function GamePlayer({ title, origin, poster, intro, saves, onStart, onRea
   const shell = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   // Kept in a ref, so a new function from the parent does not restart the game.
-  const latest = useRef({ saves, onReady });
-  latest.current = { saves, onReady };
+  const latest = useRef({ saves, onReady, onEvent, showAd });
+  latest.current = { saves, onReady, onEvent, showAd };
 
   // iPhones have no fullscreen for normal pages, so the button is only shown where it works.
   useEffect(() => setCanFullscreen(document.fullscreenEnabled), []);
@@ -41,9 +43,9 @@ export function GamePlayer({ title, origin, poster, intro, saves, onStart, onRea
     const disconnect = connectGame({
       iframe,
       gameOrigin: origin,
-      onEvent: (event) => event === "loaded" && show(),
+      onEvent: (event) => { latest.current.onEvent?.(event); if (event === "loaded") show(); },
       // No ad provider yet. Games get the same answer as when no ad is available.
-      showAd: async () => ({ shown: false, rewarded: false }),
+      showAd: async (kind) => latest.current.showAd?.(kind) ?? { shown: false, rewarded: false },
       saves: latest.current.saves,
     });
     const onLoad = () => { fallback = setTimeout(show, NO_SDK_WAIT_MS); };

@@ -94,7 +94,7 @@ test("asking for a code needs a real answer from the person check", async () => 
 test("a copyright claim is read by a person, and an accepted one takes the game offline", async () => {
   vi.stubGlobal("fetch", async () => Response.json({ success: true, action: "account", hostname: "localhost" }));
   const account = async (email: string, name: string, role: "player" | "admin" = "player") => {
-    const b = await s.signIn(email, name);
+    const b = await s.signIn(email, name, s.browser(role === "admin" ? config.adminOrigin : undefined));
     const [row] = await s.ctx.db.update(user).set({ role }).where(eq(user.email, email)).returning();
     return { b, id: row!.id };
   };

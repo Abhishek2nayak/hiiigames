@@ -2,7 +2,8 @@ import { api } from "@hiii/ui/client";
 import { Field, Problem } from "@hiii/ui/form";
 import { useAction } from "@hiii/ui/hooks";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { Private } from "@/components/head";
 import { Journey } from "@/components/journey";
 import { DropZone, uploadVersion } from "@/components/upload";
 
@@ -21,10 +22,10 @@ export default function NewGamePage() {
   const created = useRef<string>(undefined);
   return (
     <div className="mx-auto max-w-2xl">
-      <title>New game | hiiigames Studio</title>
+      <Private title="New game" />
       <Journey at={2} />
       <h1 className="poster studio-title">New game</h1>
-      <p className="mt-4 text-lg text-soft">A name and a ZIP are enough to start. Only you can see it until a person has reviewed it.</p>
+      <p className="mt-4 text-lg text-soft">A name and a ZIP are enough to start. Only you can see it until a person has reviewed it. No game yet? <Link to="/docs/start" className="font-semibold text-text underline underline-offset-4">Start with our example</Link>.</p>
       <form className="panel pop-in mt-6 space-y-5 sm:p-8" onSubmit={(event) => {
         event.preventDefault();
         void run(async () => {
