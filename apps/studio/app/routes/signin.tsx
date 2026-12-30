@@ -3,7 +3,7 @@ import { Welcome } from "@hiii/ui/form";
 import { Pals } from "@hiii/ui/toys";
 import { useSettings } from "@/lib/settings";
 
-const STEPS = [["Make an account", "Your email and a code, no password"], ["Drop in your ZIP", "We check it, then you play it here in private"], ["Send it for review", "A person plays it and tells you the answer"]] as const;
+const STEPS = [["Make an account", "Your email and a code is enough"], ["Drop in your ZIP", "We check it, then you play it here in private"], ["Send it for review", "A person plays it and tells you the answer"]] as const;
 
 export default function SignInPage() {
   const { siteOrigin, google, turnstile, welcome } = useSettings();
@@ -24,7 +24,7 @@ export default function SignInPage() {
           {welcome ? <img src={welcome} alt="" className="w-60 shrink-0 max-xl:hidden" /> : <Pals className="w-60 shrink-0 max-xl:hidden" />}
         </div>
       </section>
-      <Welcome picture={welcome}><AuthForm privacyUrl={`${siteOrigin}/privacy`} google={google} turnstile={turnstile} /></Welcome>
+      <Welcome picture={welcome}><AuthForm passwords privacyUrl={`${siteOrigin}/privacy`} google={google} turnstile={turnstile} /></Welcome>
     </div>
   );
 }

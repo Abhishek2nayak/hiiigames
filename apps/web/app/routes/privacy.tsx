@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <p>We also count visits: how many there are each day, from which country, and how many on a touch screen. Your browser remembers when you were last here, so the same visit is not counted twice. We only keep the totals.</p>
       <h2>When you create an account</h2>
       <ul>
-        <li>Your name and email address. There is no password: you sign in with a code we email you, or with Google</li>
+        <li>Your name and email address. You sign in with a code we email you, or with Google. Only our own team has passwords, and we store those in a form nobody can read</li>
         <li>That you confirmed you are an adult, but not your year of birth</li>
         <li>Your saves, favourites, ratings and the games you played</li>
         <li>The address and browser of each signed-in session, to keep your account safe</li>

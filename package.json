@@ -15,6 +15,7 @@
     "processor": "pnpm --filter @hiii/processor start",
     "setup:cloudflare": "node deploy/platform/setup.ts",
     "deploy:platform": "node deploy/platform/publish.ts",
+    "team:passwords": "node deploy/platform/team.ts",
     "build:sdk": "pnpm --filter @hiii/sdk build",
     "build": "pnpm build:sdk && pnpm --parallel --filter @hiii/web --filter @hiii/studio build",
     "typecheck": "pnpm -r --parallel typecheck",

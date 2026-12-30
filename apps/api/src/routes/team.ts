@@ -106,7 +106,7 @@ export function teamRoutes(app: Hono, ctx: Context) {
     if (role !== "player" && (!member || member.role === "player")) {
       later(c, sendEmail(email, {
         subject: "You are on the hiiigames team",
-        text: [`${admin.name} added you as ${role === "admin" ? "an admin" : `a ${role}`}. ${member ? "Sign in" : "Create an account with this email address"}, then turn on two-step sign-in on your account page.`],
+        text: [`${admin.name} added you as ${role === "admin" ? "an admin" : `a ${role}`}. ${member ? "Sign in" : "Create an account with this email address"}, then set a password and turn on two-step sign-in on your account page.`],
         button: { label: "Open the team pages", url: `${config.studioOrigin}/admin` },
       }).catch((error) => ctx.alert("An email to a new team member", error)));
     }

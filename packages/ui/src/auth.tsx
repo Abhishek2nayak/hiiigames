@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, api, safePath } from "./client.ts";
 import { Field, Narrow, Problem } from "./form.tsx";
@@ -6,7 +6,7 @@ import { useAction } from "./hooks.tsx";
 import { PersonCheck } from "./person-check.tsx";
 
 /** "code" is the one from the email, "app" the one from the authenticator app. */
-type Step = "in" | "up" | "age" | "code" | "app";
+type Step = "in" | "up" | "age" | "code" | "app" | "forgot" | "sent" | "reset";
 const values = (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault();
   return Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
@@ -26,6 +26,9 @@ const EXPLAINED: Record<string, string> = {
   TOO_MANY_ATTEMPTS: "Too many wrong codes. Ask for a new one below",
   INVALID_CODE: "That code is not right. Your app shows a new one every 30 seconds",
   INVALID_BACKUP_CODE: "That backup code is not right, or was used before",
+  INVALID_EMAIL_OR_PASSWORD: "The email or the password is not right",
+  INVALID_TOKEN: "This link was already used or is too old. Ask for a new one below",
+  PASSWORD_TOO_SHORT: "Use at least 10 characters",
   VERIFICATION_FAILED: "We could not tell that you are a person. Try once more",
 };
 const explain = (cause: unknown): never => {
@@ -44,13 +47,23 @@ const GoogleButton = ({ busy, onClick }: { busy: boolean; onClick: () => void })
   </button>
 );
 
-export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { privacyUrl: string; google?: boolean; /** Cloudflare's site key. Empty means there is no check before we send a code. */ turnstile?: string }) {
+export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords = false }: { privacyUrl: string; /** Asks for a password first. The Studio does, because the team has them. */ passwords?: boolean; google?: boolean; /** Cloudflare's site key. Empty means there is no check before we send a code. */ turnstile?: string }) {
   const [params] = useSearchParams();
   const next = safePath(params.get("next"));
   const [step, setStep] = useState<Step>(params.has("new") || params.get("error") === "ADULTS_ONLY" ? "up" : "in");
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [person, setPerson] = useState("");
   const [tries, setTries] = useState(0);
+  const [withPassword, setWithPassword] = useState(passwords);
+  const [token, setToken] = useState("");
+  // The link from the email that sets a new password.
+  useEffect(() => {
+    const found = /^#reset=([\w-]+)$/.exec(location.hash)?.[1];
+    if (!found) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    setToken(found);
+    setStep("reset");
+  }, []);
   const { busy, error, run } = useAction();
   const email = typed.email ?? "";
   // A full page load, so nothing from the signed-out state is kept.
@@ -58,6 +71,17 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
 
   const refused = params.get("error");
   const [notice, setNotice] = useState(refused && (REFUSED[refused] ?? "Google sign-in did not work. Try again, or use your email."));
+  /** Sends one of our forms, with the proof that a person did it. Every proof works once. */
+  const sendForm = async <T,>(path: string, body: Record<string, unknown>) => {
+    if (turnstile && !person) throw new ApiError(0, "unchecked", "Wait until the check above says you are a person, then try again");
+    try {
+      return await api<T>(path, { body, headers: turnstile ? { "x-captcha-response": person } : {} });
+    } catch (cause) {
+      setTries((n) => n + 1);
+      throw cause;
+    }
+  };
+  const personCheck = turnstile && <PersonCheck key={`${step} ${tries}`} siteKey={turnstile} action="account" onAnswer={setPerson} />;
   const withGoogle = (adult: boolean) => run(async () => {
     const back = `${location.origin}/signin?next=${encodeURIComponent(next)}`;
     const { url } = await api<{ url: string }>("/auth/sign-in/social", { body: { provider: "google", callbackURL: location.origin + next, errorCallbackURL: back, ...(adult ? { additionalData: { adult } } : {}) } });
@@ -77,6 +101,46 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
           <button className="btn btn-primary btn-large w-full" disabled={busy}>Continue to Google</button>
         </form>
         <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => { setNotice(null); setStep("up"); }}>Back</button>
+      </Narrow>
+    );
+  }
+
+  if (step === "forgot" || step === "sent") {
+    return (
+      <Narrow title={step === "sent" ? "Check your email" : "Set a new password"}>
+        {step === "sent" ? <p className="text-soft">If <span className="font-semibold break-all text-text">{email}</span> has a password here, a link to set a new one is on its way. It works for one hour. Look in your spam folder too.</p> : (
+          <form key={step} className="space-y-4" onSubmit={(event) => {
+            const form = values(event);
+            setTyped(form);
+            void run(() => sendForm("/auth/request-password-reset", { email: form.email }).then(() => setStep("sent"), explain));
+          }}>
+            <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={email} required hint="We send you a link" />
+            {personCheck}
+            <Problem>{error?.message}</Problem>
+            <button className="btn btn-primary btn-large w-full" disabled={busy}>Email me a link</button>
+          </form>
+        )}
+        <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => setStep("in")}>Back to sign in</button>
+      </Narrow>
+    );
+  }
+
+  if (step === "reset") {
+    return (
+      <Narrow title="Your new password">
+        <form key={step} className="space-y-4" onSubmit={(event) => {
+          const { password } = values(event);
+          void run(() => api("/auth/reset-password", { body: { token, newPassword: password } }).then(() => {
+            setNotice("Your new password is saved. Sign in with it.");
+            setWithPassword(true);
+            setStep("in");
+          }, explain));
+        }}>
+          <Field label="New password" name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} autoFocus required hint="At least 10 characters. Use one that you have nowhere else" />
+          <Problem>{error?.message}</Problem>
+          <button className="btn btn-primary btn-large w-full" disabled={busy}>Save the password</button>
+        </form>
+        <button type="button" className={`mt-6 text-soft ${quiet}`} onClick={() => setStep("forgot")}>Ask for a new link</button>
       </Narrow>
     );
   }
@@ -128,6 +192,7 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
   }
 
   const creating = step === "up";
+  const password = !creating && withPassword;
   return (
     <Narrow title={creating ? "Create your account" : "Sign in"}>
       <div role="tablist" aria-label="Sign in or join" className="mb-6 grid grid-cols-2 gap-1 rounded-[15px] bg-black/35 p-1">
@@ -140,29 +205,39 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "" }: { priva
           <p className="my-5 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or with your email</p>
         </>
       )}
-      <form key={step} className="space-y-4" onSubmit={(event) => {
+      <form key={`${step} ${password}`} className="space-y-4" onSubmit={(event) => {
         const form = values(event);
-        setTyped(form);
+        const { password: _, ...kept } = form;
+        setTyped(kept);
         setNotice(null);
         if (creating && !isAdult(form.year)) return setNotice(TOO_YOUNG);
         void run(async () => {
-          if (turnstile && !person) throw new ApiError(0, "unchecked", "Wait until the check above says you are a person, then try again");
           try {
-            await api("/auth/email-otp/send-verification-otp", { body: { email: form.email, type: "sign-in" }, headers: turnstile ? { "x-captcha-response": person } : {} });
+            if (password) {
+              const result = await sendForm<{ twoFactorRedirect?: boolean }>("/auth/sign-in/email", { email: form.email, password: form.password });
+              if (result.twoFactorRedirect) setStep("app");
+              else done();
+            } else {
+              await sendForm("/auth/email-otp/send-verification-otp", { email: form.email, type: "sign-in" });
+              setStep("code");
+            }
           } catch (cause) {
-            setTries((n) => n + 1);
-            explain(cause);
+            if (!(cause instanceof ApiError) || cause.code !== "USE_PASSWORD") return explain(cause);
+            setNotice("This account signs in with a password.");
+            setWithPassword(true);
+            setStep("in");
           }
-          setStep("code");
         });
       }}>
-        <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={email} required {...(creating ? {} : { hint: "We send you a code. There is no password to remember" })} />
+        <Field label="Email" name="email" type="email" autoComplete="email" defaultValue={email} required {...(creating || password ? {} : { hint: "We send you a code. There is no password to remember" })} />
+        {password && <Field label="Password" name="password" type="password" autoComplete="current-password" required />}
         {creating && <Field label="Name" name="name" autoComplete="nickname" maxLength={40} defaultValue={typed.name} required />}
         {creating && <YearOfBirth {...(typed.year ? { defaultValue: typed.year } : {})} />}
-        {turnstile && <PersonCheck key={tries} siteKey={turnstile} action="account" onAnswer={setPerson} />}
+        {personCheck}
         <Problem>{error?.message}</Problem>
-        <button className="btn btn-primary btn-large w-full" disabled={busy}>Email me a code</button>
+        <button className="btn btn-primary btn-large w-full" disabled={busy}>{password ? "Sign in" : "Email me a code"}</button>
       </form>
+      {password && <div className="mt-6 flex flex-col items-start gap-3 text-soft"><button type="button" className={quiet} onClick={() => { setNotice(null); setStep("forgot"); }}>Forgot your password?</button><button type="button" className={quiet} onClick={() => { setNotice(null); setWithPassword(false); }}>No password? Get a code by email</button></div>}
       {creating && <p className="mt-6 text-sm text-muted">You can play every game without an account. <Link className="underline" to={privacyUrl}>What we store</Link></p>}
     </Narrow>
   );

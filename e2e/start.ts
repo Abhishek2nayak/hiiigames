@@ -19,6 +19,7 @@ async function prepare(state: string) {
   const configPath = path.join(root, "apps/api/wrangler.jsonc");
   const { env, dispose } = await getPlatformProxy<{ DB: D1Database; GAMES: R2Bucket }>({ configPath, persist: { path: state }, envFiles: [] });
   await env.DB.prepare("insert into user (id, name, email, email_verified, adult, role) values ('admin', 'Asha', ?, 1, 1, 'admin')").bind(ADMIN).run();
+  await env.DB.prepare("insert into invites (email, role) values ('team@example.com', 'reviewer')").run();
   const fixture = path.join(import.meta.dirname, "fixtures/hostile-game");
   for (const name of await readdir(fixture)) await env.GAMES.put(`games/hostile-game/test/${name}`, await readFile(path.join(fixture, name), "utf8"));
   await env.GAMES.put("live/hostile-game.json", JSON.stringify({ game: "hostile-game", version: "test", status: "live" }));

@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { games, playDays, plays, studios, user, versions } from "../src/db/schema.ts";
+import { account, games, playDays, plays, studios, user, versions } from "../src/db/schema.ts";
+import { hashPassword } from "../src/passwords.ts";
 import { nightly } from "../src/tidy.ts";
-import { type Server, config, startServer } from "./helpers.ts";
+import { type Server, config, startServer, totp } from "./helpers.ts";
 
 let s: Server;
 beforeAll(async () => { s = await startServer({ ownerEmail: "owner@example.com", studioEmails: ["owner@example.com", "asha@example.com", "ben@example.com"] }); });
@@ -60,6 +61,44 @@ test("a role waits for somebody without an account, and removing them before tha
   // Team members who are not in the settings may open a studio.
   expect((await (await s.signIn("new@example.com")).post("/v1/studio", { name: "New Games", agree: true })).status).toBe(201);
   expect((await (await s.signIn("nobody@example.com")).post("/v1/studio", { name: "Nobody", agree: true })).status).toBe(403);
+});
+
+test("the team signs in with a password, gets no codes, and can set a new password", { timeout: 30_000 }, async () => {
+  const email = "pass@example.com", first = "first-password-1", next = "second-password-2";
+  const old = await s.signIn(email);
+  const [person] = await s.ctx.db.update(user).set({ role: "reviewer" }).where(eq(user.email, email)).returning();
+  await s.ctx.db.insert(account).values({ id: "pass", accountId: person!.id, providerId: "credential", userId: person!.id, password: await hashPassword(config.authSecret, first) });
+  const enter = async (password: string, b = s.browser()) => ({ b, ...(await b.post("/auth/sign-in/email", { email, password })) });
+
+  const code = await s.browser().post("/auth/email-otp/send-verification-otp", { email, type: "sign-in" });
+  expect(code.json.code).toBe("USE_PASSWORD");
+  expect((await enter("wrong-password-9")).status).toBe(401);
+  expect((await enter(first)).status).toBe(200);
+
+  // Two-step sign-in asks for the password when it is set up, and for the app afterwards.
+  const { b } = await enter(first);
+  expect((await b.post("/auth/two-factor/enable", {})).status).toBe(400);
+  const { json } = await b.post("/auth/two-factor/enable", { password: first });
+  await b.post("/auth/two-factor/verify-totp", { code: totp(new URL(json.totpURI).searchParams.get("secret")!) });
+  expect((await enter(first)).json).toMatchObject({ twoFactorRedirect: true });
+
+  await s.browser().post("/auth/request-password-reset", { email });
+  await s.settled();
+  const token = /#reset=([\w-]+)/.exec(s.lastEmail(email))![1];
+  const reset = (newPassword: string) => s.browser().post("/auth/reset-password", { token, newPassword });
+  expect((await reset("short")).json.code).toBe("PASSWORD_TOO_SHORT");
+  expect((await reset(next)).status).toBe(200);
+  expect((await reset(first)).status).toBe(400); // The link works once.
+  expect((await old.get("/auth/get-session")).json).toBeNull();
+  expect((await enter(first)).status).toBe(401);
+  // Neither a new password nor the old session gets around the second step.
+  expect((await enter(next)).json).toMatchObject({ twoFactorRedirect: true });
+
+  const guesser = s.browser();
+  let last = 0;
+  for (let i = 0; i < 11; i++) last = (await enter(`guess-number-${i}`, guesser)).status;
+  expect(last).toBe(429);
+  expect((await enter(next)).status).toBe(200);
 });
 
 test("signing in without an account says so, in a way the form understands", async () => {

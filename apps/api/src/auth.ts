@@ -10,6 +10,7 @@ import type { Db } from "./db/index.ts";
 import * as schema from "./db/schema.ts";
 import type { SendEmail } from "./email.ts";
 import { countUp } from "./limits.ts";
+import { hashPassword, samePassword } from "./passwords.ts";
 
 const HOUR = 3600;
 /** Gmail sends about 500 emails a day. This leaves some for everything else. */
@@ -24,6 +25,10 @@ function secondStep() {
   }
   return plugin;
 }
+
+const hasPassword = async (db: Db, email: string) =>
+  (await db.select({ id: schema.account.id }).from(schema.account).innerJoin(schema.user, eq(schema.user.id, schema.account.userId))
+    .where(and(eq(schema.user.email, email), eq(schema.account.providerId, "credential"))).limit(1)).length > 0;
 
 const SEND_CODE = "/email-otp/send-verification-otp";
 /** Better Auth says "sent" no matter what. So a problem is kept with its request, and told to the visitor afterwards. */
@@ -47,8 +52,25 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     // A sign-in costs an email, so it lasts a while.
     session: { expiresIn: 30 * 24 * HOUR, updateAge: 24 * HOUR },
-    // No passwords: checking one takes about 100 ms of computing time, and the Free plan stops a request at 10 ms.
-    emailAndPassword: { enabled: false },
+    // Only for the team. Players use a code, because checking a password takes much of a Worker's computing time.
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: 10,
+      revokeSessionsOnPasswordReset: true,
+      password: { hash: (password) => hashPassword(config.authSecret, password), verify: ({ hash, password }) => samePassword(config.authSecret, password, hash) },
+      async sendResetPassword({ user, token }) {
+        // Everyone else has no password, and gets no email that somebody asked for in their name.
+        if ((user as { role?: string }).role === "player" && !(await hasPassword(db, user.email))) return;
+        await sendEmail(user.email, {
+          subject: "Set a new password",
+          text: ["Use this button to set a new password for your hiiigames account. It works once, for one hour."],
+          // Behind the #, so the secret never reaches a server's log.
+          button: { label: "Set a new password", url: `${config.studioOrigin}/signin#reset=${token}` },
+          note: "If you did not ask for this, ignore this email. Your old password keeps working.",
+        }).catch((error) => console.error("Password link not sent", error));
+      },
+    },
     ...(config.googleClientId && config.googleClientSecret ? {
       socialProviders: {
         google: {
@@ -101,9 +123,19 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
     },
     hooks: {
       before: createAuthMiddleware(async (context) => {
-        if (context.path !== SEND_CODE) return;
         const email = String(context.body?.email ?? "").toLowerCase();
         const visitor = context.headers?.get("x-hiii-client-ip") ?? "unknown";
+        if (context.path === "/sign-in/email") {
+          // Per visitor first, so a stranger who guesses does not lock the owner out right away.
+          const calm = (await countUp(db, "password-visitor", `${visitor} ${email}`, 10, HOUR / 4)) && (await countUp(db, "password-email", email, 100, HOUR));
+          if (!calm) throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_PASSWORDS", message: "Too many tries. Wait 15 minutes, or set a new password" });
+        }
+        if (context.path === "/request-password-reset") {
+          const calm = (await countUp(db, "reset-email", email, 5, HOUR)) && (await countUp(db, "reset-visitor", visitor, 20, HOUR));
+          if (!calm) throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_LINKS", message: "Too many links were sent. Try again in an hour" });
+        }
+        if (context.path !== SEND_CODE) return;
+        if (await hasPassword(db, email)) throw new APIError("BAD_REQUEST", { code: "USE_PASSWORD", message: "This account signs in with a password" });
         // Nobody can fill a stranger's inbox, or use up the emails of the day.
         const fine = (await countUp(db, "code-email", email, 5, HOUR)) && (await countUp(db, "code-visitor", visitor, 20, HOUR)) && (await countUp(db, "code-all", "", CODES_PER_DAY, 24 * HOUR));
         if (!fine) throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_CODES", message: "Too many codes were sent. Try again in an hour" });
@@ -112,8 +144,8 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
         if (context.request && notSent.has(context.request)) throw new APIError("BAD_GATEWAY", { code: "NOT_SENT", message: "The email could not be sent. Try again in a few minutes" });
       }),
     },
-    // The parts of the code plugin that we do not use. Some of them could set a password.
-    disabledPaths: ["/email-otp/check-verification-otp", "/email-otp/verify-email", "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/reset-password", "/email-otp/request-email-change", "/email-otp/change-email"],
+    // Parts that we do not use. Some of them could set a password.
+    disabledPaths: ["/sign-up/email", "/change-password", "/email-otp/check-verification-otp", "/email-otp/verify-email", "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/reset-password", "/email-otp/request-email-change", "/email-otp/change-email"],
     advanced: {
       useSecureCookies: !config.local,
       // app.ts sets this from Cloudflare's own header.
@@ -136,9 +168,9 @@ export function createAuth(db: Db, config: Config, sendEmail: SendEmail, origin 
           });
         },
       }),
-      // Google checks its own visitors, so only the form that sends a code needs this.
+      // Google checks its own visitors, so only our own forms need this.
       ...(config.turnstileSiteKey && config.turnstileSecret ? [captcha({
-        provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: [SEND_CODE],
+        provider: "cloudflare-turnstile", secretKey: config.turnstileSecret, endpoints: [SEND_CODE, "/sign-in/email", "/request-password-reset"],
         expectedAction: "account", allowedHostnames: [config.siteOrigin, config.studioOrigin].map((o) => new URL(o).hostname),
       })] : []),
     ],

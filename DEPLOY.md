@@ -59,8 +59,8 @@ pnpm processor own-games          # hamare 8 games
 
 ## 4. Admin panel
 
-1. Studio mein `OWNER_EMAIL` wale email se account banao. Woh apne aap admin hai.
-2. Account page par two-step sign-in on karo.
+1. `pnpm team:passwords` chalao. `OWNER_EMAIL` (admin) aur `STUDIO_EMAILS` (reviewer) ke account ban jaate hain, har ek ka random password `.data/team-passwords.txt` mein. Sabko sirf apna password do, phir file delete karo.
+2. Studio mein password se sign in karo. Password bhool gaye ya badalna hai: sign-in page par **Forgot your password?**, ya Account page par **Reset my password**. Phir Account page par two-step sign-in on karo.
 3. `<studio ka address>/admin` kholo.
 
 | Page | Kya hai | Kaun dekhta hai |

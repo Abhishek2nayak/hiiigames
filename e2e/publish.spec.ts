@@ -25,6 +25,7 @@ async function signUp(page: Page, origin: string, email: string) {
 }
 async function signIn(page: Page, origin: string, email: string) {
   await page.goto(`${origin}/signin`);
+  if (origin === STUDIO) await page.getByRole("button", { name: "No password? Get a code by email" }).click();
   await page.getByLabel("Email").fill(email);
   await useCode(page, origin, email, "Sign in");
 }
@@ -183,6 +184,7 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
 
 test("signing in without an account leads to making one", async ({ page }) => {
   await page.goto(`${STUDIO}/signin`);
+  await page.getByRole("button", { name: "No password? Get a code by email" }).click();
   await page.getByLabel("Email").fill("nobody@example.com");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
@@ -191,6 +193,34 @@ test("signing in without an account leads to making one", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText("There is no account for nobody@example.com yet.")).toBeVisible();
   await expect(page.getByLabel("Year of birth")).toBeVisible();
+});
+
+test("somebody of the team sets a password, and uses it instead of a code", async ({ page }) => {
+  const email = "team@example.com", password = "a-long-new-password";
+  await signUp(page, STUDIO, email);
+  await page.goto(`${STUDIO}/account`);
+  await page.getByRole("button", { name: "Set a password" }).click();
+  await expect(page.getByText("The link is on its way")).toBeVisible();
+  await expect.poll(async () => (await mails(email)).at(-1)).toContain("Set a new password");
+  await page.goto(/https?:\S+#reset=[\w-]+/.exec((await mails(email)).at(-1)!)![0]);
+  await page.getByLabel("New password").fill(password);
+  await shot(page, "password-new");
+  await page.getByRole("button", { name: "Save the password" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByText("The email or the password is not right")).toBeVisible();
+  await shot(page, "password-signin");
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL(`${STUDIO}/`);
+  await page.goto(`${STUDIO}/admin`);
+  await expect(page.getByText("One step left")).toBeVisible();
+  // On the player site, the same account is asked for its password as well.
+  await page.goto(`${SITE}/signin`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByText("This account signs in with a password.")).toBeVisible();
 });
 
 test("saves follow a signed-in player to another device", async ({ browser }) => {

@@ -12,7 +12,7 @@ Phase 0, 1, aur Phase 2 aur 3 ka bada hissa code mein hai aur local par chalta h
 |---|---|
 | Redis + BullMQ | Upload ki line D1 database mein hai. `apps/processor` tumhare computer par ek-ek karke check karta hai |
 | PostgreSQL, Fastify | Cloudflare D1 (SQLite) aur Workers, Hono ke saath |
-| Password se login | Email ka code ya Google. Password check Free plan ke 10 ms CPU mein nahi hota |
+| Password se login | Players ko email ka code ya Google. Team password se sign in karti hai, saath mein authenticator app |
 | Alag `admin/` app | Studio ke andar Review page. Public Studio mein `ADMIN_ENABLED` band rakhna hai |
 | Admin ke liye passkey | Authenticator app ka code |
 | Studio mein team members | Ek studio, ek owner |

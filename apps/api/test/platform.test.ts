@@ -24,10 +24,13 @@ test("accounts: a code by email, adults only, and nobody can make themselves an 
   await s.signIn("new@example.com", "New");
   // A code works once.
   expect((await s.browser().post("/auth/sign-in/email-otp", { email: "new@example.com", otp: s.code("new@example.com") })).status).toBe(400);
-  // There is no way in with a password, and none to set one.
-  for (const [path, body] of [["/auth/sign-up/email", { email: "x@example.com", password: "correct horse battery", name: "X", adult: true }], ["/auth/sign-in/email", { email, password: "correct horse battery" }], ["/auth/email-otp/reset-password", { email, otp, password: "correct horse battery" }]] as const) {
+  // Players have no password, and there is no way to set one.
+  for (const [path, body] of [["/auth/sign-up/email", { email: "x@example.com", password: "correct horse battery", name: "X", adult: true }], ["/auth/sign-in/email", { email, password: "correct horse battery" }], ["/auth/reset-password", { token: "guess", newPassword: "correct horse battery" }], ["/auth/email-otp/reset-password", { email, otp, password: "correct horse battery" }]] as const) {
     expect((await s.browser().post(path, body)).status, path).toBeGreaterThanOrEqual(400);
   }
+  await s.browser().post("/auth/request-password-reset", { email });
+  await s.settled();
+  expect(s.mails(email).join()).not.toContain("password for your");
   expect((await s.ctx.db.query.account.findMany()).filter((a) => a.password)).toEqual([]);
 });
 

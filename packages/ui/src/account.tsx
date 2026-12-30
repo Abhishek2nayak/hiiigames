@@ -1,9 +1,21 @@
 import { useState } from "react";
 import { ApiError, api, type User } from "./client.ts";
 import { Field, Problem } from "./form.tsx";
-import { useAction } from "./hooks.tsx";
+import { useAction, useApi } from "./hooks.tsx";
 
-function TwoStep({ user }: { user: User }) {
+function Password({ user, set }: { user: User; set: boolean }) {
+  const { busy, error, run } = useAction();
+  const [sent, setSent] = useState(false);
+  return (
+    <div className="max-w-sm space-y-4">
+      <p className="text-soft">{set ? "We email you a link to set a new one. Afterwards you sign in again everywhere." : "With a password, you no longer need a code from an email to sign in."}</p>
+      <Problem>{error?.message}</Problem>
+      {sent ? <p role="status" className="font-semibold">The link is on its way to {user.email}.</p> : <button type="button" className="btn" disabled={busy} onClick={() => run(() => api("/auth/request-password-reset", { body: { email: user.email } }).then(() => setSent(true)))}>{set ? "Reset my password" : "Set a password"}</button>}
+    </div>
+  );
+}
+
+function TwoStep({ user, password }: { user: User; password: boolean }) {
   const [setup, setSetup] = useState<{ image: string; secret: string; backupCodes: string[] }>();
   const { busy, error, run } = useAction();
 
@@ -12,15 +24,20 @@ function TwoStep({ user }: { user: User }) {
   }
   if (!setup) {
     return (
-      <div className="max-w-sm space-y-4">
-        <p className="text-soft">A code from an authenticator app protects your account even if someone gets into your email. Developers need this before a game can be reviewed.</p>
-        <Problem>{error?.message}</Problem>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(async () => {
+      <form className="max-w-sm space-y-4" onSubmit={(event) => {
+        event.preventDefault();
+        const typed = new FormData(event.currentTarget).get("password");
+        void run(async () => {
           const { toDataURL } = await import("qrcode");
-          const { totpURI, backupCodes } = await api<{ totpURI: string; backupCodes: string[] }>("/auth/two-factor/enable", { body: {} });
+          const { totpURI, backupCodes } = await api<{ totpURI: string; backupCodes: string[] }>("/auth/two-factor/enable", { body: typed ? { password: typed } : {} });
           setSetup({ image: await toDataURL(totpURI, { margin: 2, width: 208 }), secret: new URL(totpURI).searchParams.get("secret") ?? "", backupCodes });
-        })}>Set up</button>
-      </div>
+        });
+      }}>
+        <p className="text-soft">A code from an authenticator app protects your account even if someone gets into your email. Developers need this before a game can be reviewed.</p>
+        {password && <Field label="Your password" name="password" type="password" autoComplete="current-password" required />}
+        <Problem>{error?.code === "INVALID_PASSWORD" ? "That password is not right" : error?.message}</Problem>
+        <button className="btn btn-primary" disabled={busy}>Set up</button>
+      </form>
     );
   }
   return (
@@ -50,6 +67,8 @@ function TwoStep({ user }: { user: User }) {
 export function AccountSettings({ user }: { user: User }) {
   const signOut = useAction();
   const remove = useAction();
+  const { data: ways } = useApi<{ providerId: string }[]>("/auth/list-accounts");
+  const password = Boolean(ways?.some((w) => w.providerId === "credential"));
   return (
     <div className="max-w-2xl space-y-6">
       <section className="panel flex flex-wrap items-center justify-between gap-4">
@@ -61,8 +80,14 @@ export function AccountSettings({ user }: { user: User }) {
       </section>
       <section className="panel">
         <h2 className="mb-2 text-2xl">Two-step sign-in</h2>
-        <TwoStep user={user} />
+        {ways && <TwoStep user={user} password={password} />}
       </section>
+      {ways && (password || user.role !== "player") && (
+        <section className="panel">
+          <h2 className="mb-2 text-2xl">Password</h2>
+          <Password user={user} set={password} />
+        </section>
+      )}
       <section className="panel">
         <h2 className="mb-2 text-2xl">Delete account</h2>
         <div className="max-w-sm space-y-4">
