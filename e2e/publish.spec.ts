@@ -184,8 +184,9 @@ test("a developer uploads a game, a reviewer approves it, and players can play i
 
 test("signing in without an account leads to making one", async ({ page }) => {
   await page.goto(`${STUDIO}/signin`);
-  await page.getByRole("button", { name: "No password? Get a code by email" }).click();
+  // The email stays when somebody changes the way to sign in.
   await page.getByLabel("Email").fill("nobody@example.com");
+  await page.getByRole("button", { name: "No password? Get a code by email" }).click();
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect.poll(async () => (await mails("nobody@example.com")).length).toBe(1);

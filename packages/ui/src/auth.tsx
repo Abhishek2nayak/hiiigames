@@ -205,7 +205,7 @@ export function AuthForm({ privacyUrl, google = false, turnstile = "", passwords
           <p className="my-5 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">or with your email</p>
         </>
       )}
-      <form key={`${step} ${password}`} className="space-y-4" onSubmit={(event) => {
+      <form key={step} className="space-y-4" onSubmit={(event) => {
         const form = values(event);
         const { password: _, ...kept } = form;
         setTyped(kept);
